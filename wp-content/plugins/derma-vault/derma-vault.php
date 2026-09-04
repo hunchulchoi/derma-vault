@@ -25,3 +25,4 @@ if (! is_file($autoload)) {
 require_once $autoload;
 
 DermaVault\Plugin::boot();
+register_activation_hook(__FILE__, [DermaVault\Plugin::class, 'activate']);

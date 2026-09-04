@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DermaVault\Membership;
+
+use DermaVault\Audit\AuditLogger;
+use DermaVault\Security\IdentifierCipher;
+use InvalidArgumentException;
+
+final class RegistrationService
+{
+    public function __construct(
+        private readonly AuditLogger $auditLogger = new AuditLogger(),
+        private readonly IdentifierCipher $identifierCipher = new IdentifierCipher(),
+    ) {
+    }
+
+    /** @param array<string, mixed> $input */
+    public function register(array $input): int
+    {
+        $this->validateRegistration($input);
+
+        $email = (string) $input['email'];
+        $userId = wp_insert_user([
+            'user_login' => $email,
+            'user_email' => $email,
+            'display_name' => sanitize_text_field((string) $input['name']),
+            'role' => 'subscriber',
+        ]);
+
+        if (is_wp_error($userId)) {
+            throw new InvalidArgumentException('Unable to register member.');
+        }
+
+        update_user_meta($userId, 'derma_membership_status', Status::Pending->value);
+        update_user_meta($userId, 'derma_hospital', sanitize_text_field((string) $input['hospital']));
+        update_user_meta($userId, 'derma_phone', sanitize_text_field((string) $input['phone']));
+        update_user_meta(
+            $userId,
+            'derma_identifier_type',
+            sanitize_text_field((string) $input['identifier_type']),
+        );
+        update_user_meta(
+            $userId,
+            'derma_identifier_ciphertext',
+            $this->identifierCipher->encrypt((string) $input['identifier']),
+        );
+        update_user_meta(
+            $userId,
+            'derma_evidence_object_key',
+            sanitize_text_field((string) $input['evidence_object_key']),
+        );
+        update_user_meta($userId, 'derma_privacy_consent', '1');
+
+        return $userId;
+    }
+
+    public function approve(int $userId, int $adminId): void
+    {
+        $this->changeStatus($userId, $adminId, Status::Approved);
+    }
+
+    public function reject(int $userId, int $adminId, string $reason): void
+    {
+        if (trim($reason) === '') {
+            throw new InvalidArgumentException('A rejection reason is required.');
+        }
+
+        $this->changeStatus($userId, $adminId, Status::Rejected, sanitize_text_field($reason));
+    }
+
+    private function changeStatus(int $userId, int $adminId, Status $nextStatus, ?string $reason = null): void
+    {
+        $beforeStatus = (string) get_user_meta($userId, 'derma_membership_status', true);
+        update_user_meta($userId, 'derma_membership_status', $nextStatus->value);
+
+        if ($reason !== null) {
+            update_user_meta($userId, 'derma_membership_rejection_reason', $reason);
+        }
+
+        $this->auditLogger->logMembershipChange(
+            $userId,
+            $adminId,
+            $beforeStatus,
+            $nextStatus->value,
+            $reason,
+        );
+    }
+
+    /** @param array<string, mixed> $input */
+    private function validateRegistration(array $input): void
+    {
+        $requiredFields = [
+            'name',
+            'hospital',
+            'email',
+            'phone',
+            'identifier_type',
+            'identifier',
+            'evidence_object_key',
+        ];
+
+        foreach ($requiredFields as $field) {
+            if (! isset($input[$field]) || trim((string) $input[$field]) === '') {
+                throw new InvalidArgumentException('Missing required registration field.');
+            }
+        }
+
+        if (! is_email((string) $input['email'])) {
+            throw new InvalidArgumentException('A valid email address is required.');
+        }
+
+        if (! isset($input['privacy_consent']) || $input['privacy_consent'] !== true) {
+            throw new InvalidArgumentException('Privacy consent is required.');
+        }
+    }
+}

@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DermaVault\Tests\Unit\Membership;
+
+use DermaVault\Plugin;
+use DermaVault\Membership\RegistrationService;
+use PHPUnit\Framework\TestCase;
+
+final class RegistrationServiceTest extends TestCase
+{
+    private RegistrationService $service;
+
+    protected function setUp(): void
+    {
+        derma_vault_test_reset();
+        $this->service = new RegistrationService();
+    }
+
+    public function testRegistrationIsPendingAndIdentifierIsNotPlaintext(): void
+    {
+        $id = $this->service->register($this->validInput(['identifier' => 'MED-12345']));
+
+        self::assertSame('pending', get_user_meta($id, 'derma_membership_status', true));
+        self::assertNotSame('MED-12345', get_user_meta($id, 'derma_identifier_ciphertext', true));
+    }
+
+    public function testRegistrationRejectsMissingPrivacyConsent(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->service->register($this->validInput(['privacy_consent' => false]));
+    }
+
+    public function testRegistrationRouteRequiresAValidRestNonce(): void
+    {
+        Plugin::boot();
+        $route = $GLOBALS['derma_vault_test_routes']['derma-vault/v1/register'];
+
+        self::assertTrue(($route['permission_callback'])(new \DermaVaultTestRequest('valid-nonce')));
+        $GLOBALS['derma_vault_test_nonce_valid'] = false;
+        self::assertFalse(($route['permission_callback'])(new \DermaVaultTestRequest('valid-nonce')));
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     * @return array<string, mixed>
+     */
+    private function validInput(array $overrides = []): array
+    {
+        return array_merge([
+            'name' => 'Dr Kim',
+            'hospital' => 'Derma Clinic',
+            'email' => 'dr.kim@example.test',
+            'phone' => '010-1234-5678',
+            'identifier_type' => 'medical-license',
+            'identifier' => 'MED-00001',
+            'evidence_object_key' => 'evidence/member-1.pdf',
+            'privacy_consent' => true,
+        ], $overrides);
+    }
+}
