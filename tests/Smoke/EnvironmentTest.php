@@ -26,4 +26,14 @@ final class EnvironmentTest extends TestCase
             self::assertStringContainsString($key . '=', $example);
         }
     }
+
+    public function testPhpunitConfigurationDefersDatabaseSettingsToTheEnvironment(): void
+    {
+        $configuration = file_get_contents(dirname(__DIR__, 2) . '/phpunit.xml.dist');
+        self::assertIsString($configuration);
+
+        foreach (['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'] as $key) {
+            self::assertStringNotContainsString('<env name="' . $key . '"', $configuration);
+        }
+    }
 }
