@@ -1,7 +1,10 @@
 .env
-.agents/
-.codex/
-.superpowers/
-vendor/
-node_modules/
-wp-content/uploads/
+/.agents/
+/.codex/
+/.superpowers/
+/vendor/
+/.phpunit.result.cache
+/node_modules/
+/wp-content/uploads/
+*.sql
+*.sql.gz

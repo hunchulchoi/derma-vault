@@ -1,0 +1,23 @@
+{
+  "name": "derma-vault/wordpress-membership",
+  "description": "Derma Vault WordPress membership MVP",
+  "type": "project",
+  "autoload": {
+    "psr-4": {
+      "DermaVault\\": "wp-content/plugins/derma-vault/src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "DermaVault\\Tests\\": "tests/"
+    }
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^10.5",
+    "squizlabs/php_codesniffer": "^3.10"
+  },
+  "scripts": {
+    "test": "phpunit",
+    "lint": "phpcs --standard=phpcs.xml.dist wp-content"
+  }
+}
