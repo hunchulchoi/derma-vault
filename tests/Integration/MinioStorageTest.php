@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DermaVault\Tests\Integration;
+
+use DermaVault\Storage\S3ObjectStorage;
+use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\Client;
+use PHPUnit\Framework\TestCase;
+
+final class MinioStorageTest extends TestCase
+{
+    public function testPrivateObjectCanBePutReadWithTemporaryUrlAndDeleted(): void
+    {
+        if (getenv('RUN_MINIO_TESTS') !== '1') {
+            self::markTestSkipped('Set RUN_MINIO_TESTS=1 to run against MinIO.');
+        }
+
+        $storage = S3ObjectStorage::fromEnvironment();
+        $key = S3ObjectStorage::materialKey();
+        $contents = 'derma-vault-minio-round-trip';
+
+        try {
+            $storage->putPrivate($key, Utils::streamFor($contents), 'text/plain');
+            $url = $storage->temporaryUrl($key, 120);
+            $response = (new Client())->get((string) $url);
+
+            self::assertSame(200, $response->getStatusCode());
+            self::assertSame($contents, (string) $response->getBody());
+        } finally {
+            $storage->delete($key);
+        }
+    }
+}
