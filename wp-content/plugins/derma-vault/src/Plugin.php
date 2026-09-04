@@ -8,6 +8,11 @@ use DermaVault\Database\Migrations;
 use DermaVault\Audit\AuditLogger;
 use DermaVault\Membership\AccessPolicy;
 use DermaVault\Membership\RegistrationService;
+use DermaVault\Content\AdminFields;
+use DermaVault\Content\ContentTypes;
+use DermaVault\Content\MaterialUpload;
+use DermaVault\Content\PublicationPolicy;
+use DermaVault\Search\RelevanssiIntegration;
 use DermaVault\Storage\EvidenceRetention;
 use DermaVault\Storage\ProtectedDownloadController;
 use DermaVault\Storage\S3ObjectStorage;
@@ -21,6 +26,14 @@ final class Plugin
     {
         (new Migrations())->upgradeIfNeeded();
         add_action('rest_api_init', [self::class, 'registerRoutes']);
+        add_action('init', static function (): void {
+            (new ContentTypes())->register();
+        });
+        (new AdminFields())->register();
+        add_action('before_delete_post', static function (int $postId): void {
+            (new MaterialUpload(S3ObjectStorage::fromEnvironment()))->deletePermanently($postId);
+        });
+        (new RelevanssiIntegration(self::accessPolicy(), new PublicationPolicy()))->register();
         add_action(EvidenceRetention::CRON_HOOK, static function (): void {
             (new EvidenceRetention(S3ObjectStorage::fromEnvironment()))->deleteExpiredEvidence();
         });
