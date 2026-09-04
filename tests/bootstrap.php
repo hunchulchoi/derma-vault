@@ -10,6 +10,10 @@ if (! is_file($autoload)) {
 
 require $autoload;
 
+if (! defined('DAY_IN_SECONDS')) {
+    define('DAY_IN_SECONDS', 86400);
+}
+
 final class DermaVaultTestStop extends RuntimeException
 {
 }
@@ -45,6 +49,29 @@ final class DermaVaultTestRequest
     public function get_header(string $name): string
     {
         return $name === 'X-WP-Nonce' ? $this->nonce : '';
+    }
+}
+
+final class WP_User_Query
+{
+    /** @var list<int> */
+    private array $results = [];
+
+    /** @param array<string, string> $arguments */
+    public function __construct(array $arguments)
+    {
+        foreach ($GLOBALS['derma_vault_test_meta'] as $userId => $meta) {
+            $value = $meta[$arguments['meta_key']] ?? null;
+            if ($value !== null && $arguments['meta_compare'] === '<=' && $value <= $arguments['meta_value']) {
+                $this->results[] = $userId;
+            }
+        }
+    }
+
+    /** @return list<int> */
+    public function get_results(): array
+    {
+        return $this->results;
     }
 }
 
@@ -115,6 +142,13 @@ function get_user_meta(int $userId, string $key, bool $single = false): mixed
     return $GLOBALS['derma_vault_test_meta'][$userId][$key] ?? '';
 }
 
+function delete_user_meta(int $userId, string $key): bool
+{
+    unset($GLOBALS['derma_vault_test_meta'][$userId][$key]);
+
+    return true;
+}
+
 function is_email(string $email): bool
 {
     return filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
@@ -138,6 +172,11 @@ function current_user_can(string $capability): bool
 function get_current_user_id(): int
 {
     return $GLOBALS['derma_vault_test_current_user_id'];
+}
+
+function is_user_logged_in(): bool
+{
+    return get_current_user_id() > 0;
 }
 
 function wp_verify_nonce(string $nonce, string $action): bool

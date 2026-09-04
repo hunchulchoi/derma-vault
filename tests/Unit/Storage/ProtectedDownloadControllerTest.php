@@ -52,18 +52,111 @@ namespace DermaVault\Tests\Unit\Storage {
             self::assertSame(0, $this->storage->temporaryUrlCalls);
         }
 
+        public function testRecordsDeniedAccessWithoutSigning(): void
+        {
+            $auditResults = [];
+            $controller = new ProtectedDownloadController(
+                $this->storage,
+                new AccessPolicy(static fn (int $userId): string => 'pending'),
+                static fn (int $materialId): array => ['object_key' => self::materialKey(), 'is_published' => true],
+                static function (int $materialId, int $userId, string $result) use (&$auditResults): void {
+                    $auditResults[] = $result;
+                },
+            );
+
+            $response = $controller->view(15, 9);
+
+            self::assertSame(403, $response->get_status());
+            self::assertSame(['denied_membership'], $auditResults);
+            self::assertSame(0, $this->storage->temporaryUrlCalls);
+        }
+
         public function testApprovedUserReceivesShortLivedUrl(): void
         {
             $response = $this->approvedController()->view(15, 9);
 
             self::assertSame(200, $response->get_status());
             self::assertSame(120, $this->storage->lastTtl);
-            self::assertSame('https://storage.example.test/materials/opaque-id', $response->get_data()['url']);
+            self::assertSame('https://storage.example.test/' . self::materialKey(), $response->get_data()['url']);
         }
 
         public function testDoesNotSignUnavailableMaterial(): void
         {
-            $controller = $this->controllerFor(true, ['object_key' => 'materials/opaque-id', 'is_published' => false]);
+            $controller = $this->controllerFor(true, ['object_key' => self::materialKey(), 'is_published' => false]);
+
+            $response = $controller->view(15, 9);
+
+            self::assertSame(404, $response->get_status());
+            self::assertSame(0, $this->storage->temporaryUrlCalls);
+        }
+
+        public function testAuditWritePrecedesSigning(): void
+        {
+            $events = [];
+            $storage = new FakeObjectStorage();
+            $storage->onTemporaryUrl = static function () use (&$events): void {
+                $events[] = 'signed';
+            };
+            $controller = new ProtectedDownloadController(
+                $storage,
+                new AccessPolicy(static fn (int $userId): string => 'approved'),
+                static fn (int $materialId): array => ['object_key' => self::materialKey(), 'is_published' => true],
+                static function (int $materialId, int $userId, string $result) use (&$events): void {
+                    $events[] = $result;
+                },
+            );
+
+            $response = $controller->view(15, 9);
+
+            self::assertSame(200, $response->get_status());
+            self::assertSame(['granted', 'signed'], $events);
+        }
+
+        public function testAuditFailureFailsClosedBeforeSigning(): void
+        {
+            $controller = new ProtectedDownloadController(
+                $this->storage,
+                new AccessPolicy(static fn (int $userId): string => 'approved'),
+                static fn (int $materialId): array => ['object_key' => self::materialKey(), 'is_published' => true],
+                static function (int $materialId, int $userId, string $result): void {
+                    throw new \RuntimeException('Audit unavailable');
+                },
+            );
+
+            $response = $controller->view(15, 9);
+
+            self::assertSame(503, $response->get_status());
+            self::assertSame(0, $this->storage->temporaryUrlCalls);
+        }
+
+        public function testRejectsUnauthenticatedUserWithoutSigning(): void
+        {
+            $response = $this->approvedController()->view(15, 0);
+
+            self::assertSame(401, $response->get_status());
+            self::assertSame(0, $this->storage->temporaryUrlCalls);
+        }
+
+        public function testDoesNotSignMaterialBlockedByPolicy(): void
+        {
+            $controller = $this->controllerFor(true, [
+                'object_key' => self::materialKey(),
+                'is_published' => true,
+                'can_view' => false,
+            ]);
+
+            $response = $controller->view(15, 9);
+
+            self::assertSame(404, $response->get_status());
+            self::assertSame(0, $this->storage->temporaryUrlCalls);
+        }
+
+        public function testDoesNotSignNonGeneratedMaterialKey(): void
+        {
+            $controller = $this->controllerFor(true, [
+                'object_key' => 'materials/not-a-uuid',
+                'is_published' => true,
+            ]);
 
             $response = $controller->view(15, 9);
 
@@ -76,17 +169,22 @@ namespace DermaVault\Tests\Unit\Storage {
             return $this->controllerFor(true);
         }
 
-        /** @param array{object_key: string, is_published: bool}|null $material */
+        /** @param array{object_key: string, is_published: bool, can_view?: bool}|null $material */
         private function controllerFor(bool $approved, ?array $material = null): ProtectedDownloadController
         {
             return new ProtectedDownloadController(
                 $this->storage,
                 new AccessPolicy(static fn (int $userId): string => $approved ? 'approved' : 'pending'),
                 static fn (int $materialId): ?array => $material ?? [
-                    'object_key' => 'materials/opaque-id',
+                    'object_key' => self::materialKey(),
                     'is_published' => true,
                 ],
             );
+        }
+
+        private static function materialKey(): string
+        {
+            return 'materials/00000000-0000-4000-8000-000000000001';
         }
     }
 
@@ -94,6 +192,7 @@ namespace DermaVault\Tests\Unit\Storage {
     {
         public int $temporaryUrlCalls = 0;
         public int $lastTtl = 0;
+        public ?\Closure $onTemporaryUrl = null;
 
         public function putPrivate(string $key, StreamInterface $body, string $contentType): void
         {
@@ -103,6 +202,9 @@ namespace DermaVault\Tests\Unit\Storage {
         {
             $this->temporaryUrlCalls++;
             $this->lastTtl = $ttlSeconds;
+            if ($this->onTemporaryUrl !== null) {
+                ($this->onTemporaryUrl)();
+            }
 
             return new FakeUri('https://storage.example.test/' . $key);
         }
@@ -124,7 +226,7 @@ namespace DermaVault\Tests\Unit\Storage {
         public function getUserInfo(): string { return ''; }
         public function getHost(): string { return 'storage.example.test'; }
         public function getPort(): ?int { return null; }
-        public function getPath(): string { return '/materials/opaque-id'; }
+        public function getPath(): string { return '/materials/00000000-0000-4000-8000-000000000001'; }
         public function getQuery(): string { return ''; }
         public function getFragment(): string { return ''; }
         public function withScheme(string $scheme): UriInterface { return $this; }

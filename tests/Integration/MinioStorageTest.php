@@ -20,16 +20,22 @@ final class MinioStorageTest extends TestCase
         $storage = S3ObjectStorage::fromEnvironment();
         $key = S3ObjectStorage::materialKey();
         $contents = 'derma-vault-minio-round-trip';
+        $uploaded = false;
 
         try {
             $storage->putPrivate($key, Utils::streamFor($contents), 'text/plain');
+            $uploaded = true;
             $url = $storage->temporaryUrl($key, 120);
+            parse_str((string) parse_url((string) $url, PHP_URL_QUERY), $parameters);
             $response = (new Client())->get((string) $url);
 
+            self::assertSame('120', $parameters['X-Amz-Expires'] ?? null);
             self::assertSame(200, $response->getStatusCode());
             self::assertSame($contents, (string) $response->getBody());
         } finally {
-            $storage->delete($key);
+            if ($uploaded) {
+                $storage->delete($key);
+            }
         }
     }
 }

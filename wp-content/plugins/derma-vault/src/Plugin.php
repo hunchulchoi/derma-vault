@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DermaVault;
 
 use DermaVault\Database\Migrations;
+use DermaVault\Audit\AuditLogger;
 use DermaVault\Membership\AccessPolicy;
 use DermaVault\Membership\RegistrationService;
 use DermaVault\Storage\EvidenceRetention;
@@ -51,7 +52,7 @@ final class Plugin
 
         register_rest_route('derma-vault/v1', '/materials/(?P<id>\\d+)/view', [
             'methods' => 'GET',
-            'permission_callback' => '__return_true',
+            'permission_callback' => static fn (): bool => is_user_logged_in(),
             'callback' => static function (object $request): \WP_REST_Response {
                 return self::protectedDownloadController()->view(
                     (int) $request->get_param('id'),
@@ -96,8 +97,8 @@ final class Plugin
                     'can_view' => get_post_meta($materialId, 'derma_allow_view', true) !== '0',
                 ];
             },
-            static function (int $materialId, int $userId): void {
-                do_action('derma_vault_protected_material_viewed', $materialId, $userId);
+            static function (int $materialId, int $userId, string $result): void {
+                (new AuditLogger())->logProtectedMaterialAccess($userId, $materialId, $result);
             },
         );
     }

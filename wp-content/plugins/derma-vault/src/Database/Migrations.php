@@ -26,9 +26,13 @@ final class Migrations
                 before_status varchar(20) NOT NULL,
                 after_status varchar(20) NOT NULL,
                 reason text NULL,
+                event_type varchar(40) NOT NULL DEFAULT 'membership_change',
+                material_id bigint(20) unsigned NULL,
+                result varchar(40) NULL,
                 created_at datetime NOT NULL,
                 PRIMARY KEY  (id),
-                KEY user_id (user_id)
+                KEY user_id (user_id),
+                KEY material_id (material_id)
             ) {$collation};",
         );
         update_option('derma_vault_audit_schema_version', self::SCHEMA_VERSION);

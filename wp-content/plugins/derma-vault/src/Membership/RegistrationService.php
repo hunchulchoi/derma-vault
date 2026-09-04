@@ -6,6 +6,7 @@ namespace DermaVault\Membership;
 
 use DermaVault\Audit\AuditLogger;
 use DermaVault\Security\IdentifierCipher;
+use DermaVault\Storage\EvidenceRetention;
 use InvalidArgumentException;
 
 final class RegistrationService
@@ -51,6 +52,7 @@ final class RegistrationService
             'derma_evidence_object_key',
             sanitize_text_field((string) $input['evidence_object_key']),
         );
+        update_user_meta($userId, 'derma_evidence_delete_after', EvidenceRetention::deadlineFromNow());
         update_user_meta($userId, 'derma_privacy_consent', '1');
 
         return $userId;

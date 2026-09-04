@@ -13,3 +13,7 @@ docker run --rm \
     --workdir /app \
     composer:2 \
     -ec 'composer install --no-interaction --prefer-dist && composer test && composer lint'
+
+if [ "${RUN_MINIO_TESTS:-0}" = '1' ]; then
+    "$project_dir/scripts/test-minio.sh"
+fi

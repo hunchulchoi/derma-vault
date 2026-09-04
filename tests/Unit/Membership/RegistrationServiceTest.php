@@ -26,6 +26,16 @@ final class RegistrationServiceTest extends TestCase
         self::assertNotSame('MED-12345', get_user_meta($id, 'derma_identifier_ciphertext', true));
     }
 
+    public function testRegistrationSetsEvidenceDeletionDeadline(): void
+    {
+        $id = $this->service->register($this->validInput());
+        $deadline = (string) get_user_meta($id, 'derma_evidence_delete_after', true);
+
+        self::assertNotSame('', $deadline);
+        self::assertGreaterThan(time() + (29 * 86400), strtotime($deadline));
+        self::assertLessThanOrEqual(time() + (31 * 86400), strtotime($deadline));
+    }
+
     public function testRegistrationRejectsMissingPrivacyConsent(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -69,6 +79,18 @@ final class RegistrationServiceTest extends TestCase
         self::assertTrue(($route['permission_callback'])(new \DermaVaultTestRequest('valid-nonce')));
         $GLOBALS['derma_vault_test_nonce_valid'] = false;
         self::assertFalse(($route['permission_callback'])(new \DermaVaultTestRequest('valid-nonce')));
+    }
+
+    public function testProtectedMaterialRouteRequiresAuthenticatedWordPressUser(): void
+    {
+        Plugin::boot();
+        $route = $GLOBALS['derma_vault_test_routes']['derma-vault/v1/materials/(?P<id>\\d+)/view'];
+
+        $GLOBALS['derma_vault_test_current_user_id'] = 0;
+        self::assertFalse(($route['permission_callback'])());
+
+        $GLOBALS['derma_vault_test_current_user_id'] = 9;
+        self::assertTrue(($route['permission_callback'])());
     }
 
     /**

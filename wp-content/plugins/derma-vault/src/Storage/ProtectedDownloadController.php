@@ -14,7 +14,7 @@ final class ProtectedDownloadController
 
     /**
      * @param Closure(int): ?array{object_key: string, is_published: bool, can_view?: bool} $materialForId
-     * @param null|Closure(int, int): void $auditView
+     * @param null|Closure(int, int, string): void $auditView
      */
     public function __construct(
         private readonly ObjectStorage $storage,
@@ -27,27 +27,43 @@ final class ProtectedDownloadController
     public function view(int $materialId, int $userId): \WP_REST_Response
     {
         if ($userId <= 0) {
+            if (! $this->audit($materialId, $userId, 'denied_authentication')) {
+                return $this->response(['code' => 'material_unavailable'], 503);
+            }
+
             return $this->response(['code' => 'authentication_required'], 401);
         }
 
         if (! $this->accessPolicy->canViewProtectedContent($userId)) {
+            if (! $this->audit($materialId, $userId, 'denied_membership')) {
+                return $this->response(['code' => 'material_unavailable'], 503);
+            }
+
             return $this->response(['code' => 'access_denied'], 403);
         }
 
         $material = ($this->materialForId)($materialId);
         if ($material === null || ! $material['is_published'] || ($material['can_view'] ?? true) !== true) {
+            if (! $this->audit($materialId, $userId, 'denied_material')) {
+                return $this->response(['code' => 'material_unavailable'], 503);
+            }
+
             return $this->response(['code' => 'material_unavailable'], 404);
         }
 
-        if (! str_starts_with($material['object_key'], 'materials/')) {
+        if (! self::isMaterialKey($material['object_key'])) {
+            if (! $this->audit($materialId, $userId, 'denied_material')) {
+                return $this->response(['code' => 'material_unavailable'], 503);
+            }
+
             return $this->response(['code' => 'material_unavailable'], 404);
+        }
+
+        if (! $this->audit($materialId, $userId, 'granted')) {
+            return $this->response(['code' => 'material_unavailable'], 503);
         }
 
         try {
-            if ($this->auditView !== null) {
-                ($this->auditView)($materialId, $userId);
-            }
-
             $url = $this->storage->temporaryUrl($material['object_key'], self::URL_TTL_SECONDS);
         } catch (Throwable) {
             return $this->response(['code' => 'material_unavailable'], 503);
@@ -60,5 +76,26 @@ final class ProtectedDownloadController
     private function response(array $data, int $status): \WP_REST_Response
     {
         return new \WP_REST_Response($data, $status);
+    }
+
+    private function audit(int $materialId, int $userId, string $result): bool
+    {
+        try {
+            if ($this->auditView !== null) {
+                ($this->auditView)($materialId, $userId, $result);
+            }
+        } catch (Throwable) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static function isMaterialKey(string $key): bool
+    {
+        return preg_match(
+            '#^materials/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$#i',
+            $key,
+        ) === 1;
     }
 }

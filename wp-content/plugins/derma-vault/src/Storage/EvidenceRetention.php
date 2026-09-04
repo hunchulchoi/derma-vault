@@ -7,6 +7,7 @@ namespace DermaVault\Storage;
 final class EvidenceRetention
 {
     public const CRON_HOOK = 'derma_vault_delete_expired_evidence';
+    private const DEFAULT_RETENTION_DAYS = 30;
 
     public function __construct(private readonly ObjectStorage $storage)
     {
@@ -17,6 +18,14 @@ final class EvidenceRetention
         if (! wp_next_scheduled(self::CRON_HOOK)) {
             wp_schedule_event(time() + DAY_IN_SECONDS, 'daily', self::CRON_HOOK);
         }
+    }
+
+    public static function deadlineFromNow(): string
+    {
+        $configuredDays = filter_var(getenv('DERMA_EVIDENCE_RETENTION_DAYS'), FILTER_VALIDATE_INT);
+        $days = $configuredDays !== false && $configuredDays > 0 ? $configuredDays : self::DEFAULT_RETENTION_DAYS;
+
+        return gmdate('c', time() + ($days * DAY_IN_SECONDS));
     }
 
     public function deleteExpiredEvidence(): void
