@@ -93,9 +93,6 @@ final class ProtectedDownloadController
 
     private static function isMaterialKey(string $key): bool
     {
-        return preg_match(
-            '#^materials/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$#i',
-            $key,
-        ) === 1;
+        return S3ObjectStorage::isMaterialKey($key);
     }
 }

@@ -7,6 +7,7 @@ namespace DermaVault\Tests\Unit\Storage;
 use DermaVault\Membership\RegistrationService;
 use DermaVault\Storage\EvidenceRetention;
 use DermaVault\Storage\ObjectStorage;
+use DermaVault\Storage\S3ObjectStorage;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UriInterface;
@@ -26,7 +27,7 @@ final class EvidenceRetentionTest extends TestCase
 
         (new EvidenceRetention($storage))->deleteExpiredEvidence();
 
-        self::assertSame(['evidence/member-1.pdf'], $storage->deletedKeys);
+        self::assertSame(['evidence/00000000-0000-4000-8000-000000000001'], $storage->deletedKeys);
         self::assertSame('', get_user_meta($userId, 'derma_evidence_object_key', true));
         self::assertSame('', get_user_meta($userId, 'derma_evidence_delete_after', true));
     }
@@ -43,7 +44,7 @@ final class EvidenceRetentionTest extends TestCase
         try {
             (new EvidenceRetention($storage))->deleteExpiredEvidence();
         } finally {
-            self::assertSame('evidence/member-1.pdf', get_user_meta($userId, 'derma_evidence_object_key', true));
+            self::assertSame('evidence/00000000-0000-4000-8000-000000000001', get_user_meta($userId, 'derma_evidence_object_key', true));
             self::assertNotSame('', get_user_meta($userId, 'derma_evidence_delete_after', true));
         }
     }
@@ -58,7 +59,7 @@ final class EvidenceRetentionTest extends TestCase
             'phone' => '010-1234-5678',
             'identifier_type' => 'medical-license',
             'identifier' => 'MED-00001',
-            'evidence_object_key' => 'evidence/member-1.pdf',
+            'evidence_object_key' => 'evidence/00000000-0000-4000-8000-000000000001',
             'privacy_consent' => true,
         ];
     }
@@ -81,6 +82,10 @@ final class RetentionFakeStorage implements ObjectStorage
 
     public function delete(string $key): void
     {
+        if (! S3ObjectStorage::isEvidenceKey($key)) {
+            throw new \InvalidArgumentException('Private evidence key required.');
+        }
+
         if ($this->failDelete) {
             throw new \RuntimeException('Storage unavailable');
         }

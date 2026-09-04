@@ -7,6 +7,7 @@ namespace DermaVault\Membership;
 use DermaVault\Audit\AuditLogger;
 use DermaVault\Security\IdentifierCipher;
 use DermaVault\Storage\EvidenceRetention;
+use DermaVault\Storage\S3ObjectStorage;
 use InvalidArgumentException;
 
 final class RegistrationService
@@ -139,6 +140,10 @@ final class RegistrationService
 
         if (! isset($input['privacy_consent']) || $input['privacy_consent'] !== true) {
             throw new InvalidArgumentException('Privacy consent is required.');
+        }
+
+        if (! S3ObjectStorage::isEvidenceKey((string) $input['evidence_object_key'])) {
+            throw new InvalidArgumentException('A generated private evidence key is required.');
         }
 
         return $phone;

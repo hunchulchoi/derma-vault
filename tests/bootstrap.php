@@ -203,3 +203,8 @@ function update_option(string $option, mixed $value): bool
 
     return true;
 }
+
+function get_option(string $option, mixed $default = false): mixed
+{
+    return $GLOBALS['derma_vault_test_options'][$option] ?? $default;
+}

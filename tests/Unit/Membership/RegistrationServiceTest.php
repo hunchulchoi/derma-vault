@@ -71,6 +71,13 @@ final class RegistrationServiceTest extends TestCase
         $this->service->register($this->validInput(['identifier_type' => 'unverified-type']));
     }
 
+    public function testRegistrationRejectsEvidenceKeyOutsidePrivateUuidNamespace(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->service->register($this->validInput(['evidence_object_key' => 'evidence/member-1.pdf']));
+    }
+
     public function testRegistrationRouteRequiresAValidRestNonce(): void
     {
         Plugin::boot();
@@ -106,7 +113,7 @@ final class RegistrationServiceTest extends TestCase
             'phone' => '010-1234-5678',
             'identifier_type' => 'medical-license',
             'identifier' => 'MED-00001',
-            'evidence_object_key' => 'evidence/member-1.pdf',
+            'evidence_object_key' => 'evidence/00000000-0000-4000-8000-000000000001',
             'privacy_consent' => true,
         ], $overrides);
     }

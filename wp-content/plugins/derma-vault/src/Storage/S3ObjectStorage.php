@@ -88,14 +88,30 @@ final class S3ObjectStorage implements ObjectStorage
         return 'evidence/' . self::uuidV4();
     }
 
+    public static function isMaterialKey(string $key): bool
+    {
+        return self::isPrivateKey($key, 'materials');
+    }
+
+    public static function isEvidenceKey(string $key): bool
+    {
+        return self::isPrivateKey($key, 'evidence');
+    }
+
     private function assertPrivateKey(string $key): void
     {
-        $privateKeyPattern = '#^(materials|evidence)/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-'
-            . '[89ab][0-9a-f]{3}-[0-9a-f]{12}$#i';
-
-        if (preg_match($privateKeyPattern, $key) !== 1) {
+        if (! self::isPrivateKey($key)) {
             throw new InvalidArgumentException('Only generated private object keys may be used.');
         }
+    }
+
+    private static function isPrivateKey(string $key, ?string $prefix = null): bool
+    {
+        $keyPrefix = $prefix ?? '(?:materials|evidence)';
+        $privateKeyPattern = '#^' . $keyPrefix . '/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-'
+            . '[89ab][0-9a-f]{3}-[0-9a-f]{12}$#i';
+
+        return preg_match($privateKeyPattern, $key) === 1;
     }
 
     private static function uuidV4(): string

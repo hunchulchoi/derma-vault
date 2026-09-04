@@ -23,6 +23,6 @@ final class MigrationsTest extends TestCase
 
         self::assertCount(2, $GLOBALS['derma_vault_test_dbdelta_sql']);
         self::assertStringContainsString('wp_derma_vault_audit_log', $GLOBALS['derma_vault_test_dbdelta_sql'][0]);
-        self::assertSame('1', $GLOBALS['derma_vault_test_options']['derma_vault_audit_schema_version']);
+        self::assertSame('2', $GLOBALS['derma_vault_test_options']['derma_vault_audit_schema_version']);
     }
 }

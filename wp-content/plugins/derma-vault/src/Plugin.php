@@ -19,6 +19,7 @@ final class Plugin
 
     public static function boot(): void
     {
+        (new Migrations())->upgradeIfNeeded();
         add_action('rest_api_init', [self::class, 'registerRoutes']);
         add_action(EvidenceRetention::CRON_HOOK, static function (): void {
             (new EvidenceRetention(S3ObjectStorage::fromEnvironment()))->deleteExpiredEvidence();

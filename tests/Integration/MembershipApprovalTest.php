@@ -119,7 +119,7 @@ final class MembershipApprovalTest extends TestCase
             'phone' => '010-1234-5678',
             'identifier_type' => 'medical-license',
             'identifier' => 'MED-00001',
-            'evidence_object_key' => 'evidence/member-1.pdf',
+            'evidence_object_key' => 'evidence/00000000-0000-4000-8000-000000000001',
             'privacy_consent' => true,
         ];
     }

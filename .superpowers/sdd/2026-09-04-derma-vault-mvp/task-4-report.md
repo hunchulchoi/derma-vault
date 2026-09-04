@@ -11,6 +11,8 @@
 - Review fix: registration writes a UTC evidence deletion deadline, and retention preserves metadata when object deletion fails so the next daily job can retry.
 - Review fix: the REST route now requires an authenticated WordPress user before dispatch; approval and material policy remain controller checks.
 - Added `scripts/test-minio.sh`, which loads the local `.env` without displaying values and safely forwards S3/AWS variables into the PHP container. It maps a host-local MinIO endpoint to `host.docker.internal` for the container.
+- Re-review fix: audit schema version `2` upgrades pre-existing installations once during normal plugin boot, rather than relying only on plugin activation.
+- Re-review fix: registration accepts only the same `evidence/{uuid-v4}` keys that the production S3 adapter can delete; retention tests enforce that shared contract.
 
 ## Verification
 
@@ -18,6 +20,7 @@
 - GREEN: `composer test -- tests/Unit/Storage` passed: 3 tests, 7 assertions.
 - Full check: `composer test && composer lint` passed: 35 tests, 82 assertions, 1 skipped MinIO integration test.
 - `git diff --check` passed.
+- Plugin-only PHPCS passed. The repository-wide lint command is currently blocked by unrelated WordPress core/theme files mounted under `wp-content` that violate this project's PHPCS rules.
 
 ## Operational note
 

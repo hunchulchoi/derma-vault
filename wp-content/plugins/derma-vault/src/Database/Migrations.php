@@ -6,7 +6,16 @@ namespace DermaVault\Database;
 
 final class Migrations
 {
-    private const SCHEMA_VERSION = '1';
+    private const SCHEMA_VERSION = '2';
+
+    public function upgradeIfNeeded(): void
+    {
+        $installedVersion = (string) get_option('derma_vault_audit_schema_version', '0');
+
+        if (version_compare($installedVersion, self::SCHEMA_VERSION, '<')) {
+            $this->migrate();
+        }
+    }
 
     public function migrate(): void
     {
