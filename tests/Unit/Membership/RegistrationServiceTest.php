@@ -47,6 +47,13 @@ final class RegistrationServiceTest extends TestCase
         $this->service->register($this->validInput(['phone' => 'not-a-phone']));
     }
 
+    public function testRegistrationRejectsPhoneContainingAlphabeticCharacters(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->service->register($this->validInput(['phone' => '010abc12345678']));
+    }
+
     public function testRegistrationRejectsUnsupportedIdentifierType(): void
     {
         $this->expectException(\InvalidArgumentException::class);

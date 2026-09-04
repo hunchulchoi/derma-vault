@@ -38,3 +38,14 @@
 - Focused review suite: 13 tests / 27 assertions, pass; PHPCS clean.
 - `bash scripts/verify-php.sh`: 19 tests / 44 assertions, pass; PHPCS clean.
 - `git diff --check`: pass.
+
+## Review remediation: round 2
+
+- Added a regression test for `010abc12345678` and reject any phone input containing characters other than digits, whitespace, hyphens, or parentheses before normalization.
+- Normalization now removes only those allowed formatting characters, then applies the Korean mobile-number rule.
+
+### Round 2 verification
+
+- Registration unit suite: 7 tests / 9 assertions, pass; PHPCS clean.
+- `bash scripts/verify-php.sh`: 20 tests / 45 assertions, pass; PHPCS clean.
+- `git diff --check`: pass.

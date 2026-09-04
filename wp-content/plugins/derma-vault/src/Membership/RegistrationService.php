@@ -119,7 +119,13 @@ final class RegistrationService
             throw new InvalidArgumentException('A valid email address is required.');
         }
 
-        $phone = preg_replace('/[^0-9]/', '', (string) $input['phone']);
+        $rawPhone = (string) $input['phone'];
+
+        if (preg_match('/^[0-9\s()\-]+$/', $rawPhone) !== 1) {
+            throw new InvalidArgumentException('A valid Korean mobile phone number is required.');
+        }
+
+        $phone = preg_replace('/[\s()\-]/', '', $rawPhone);
 
         if ($phone === null || preg_match('/^01[016789][0-9]{7,8}$/', $phone) !== 1) {
             throw new InvalidArgumentException('A valid Korean mobile phone number is required.');
