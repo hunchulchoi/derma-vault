@@ -1,0 +1,7 @@
+.env
+.agents/
+.codex/
+.superpowers/
+vendor/
+node_modules/
+wp-content/uploads/
