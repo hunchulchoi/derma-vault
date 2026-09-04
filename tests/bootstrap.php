@@ -21,9 +21,18 @@ final class DermaVaultTestWpdb
     /** @param array<string, mixed> $data */
     public function insert(string $table, array $data): bool
     {
+        if ($GLOBALS['derma_vault_test_audit_insert_succeeds'] === false) {
+            return false;
+        }
+
         $GLOBALS['derma_vault_test_audit_rows'][] = $data;
 
         return true;
+    }
+
+    public function get_charset_collate(): string
+    {
+        return 'DEFAULT CHARSET=utf8mb4';
     }
 }
 
@@ -48,6 +57,8 @@ $GLOBALS['derma_vault_test_audit_rows'] = [];
 $GLOBALS['derma_vault_test_options'] = [];
 $GLOBALS['derma_vault_test_routes'] = [];
 $GLOBALS['derma_vault_test_current_user_id'] = 99;
+$GLOBALS['derma_vault_test_audit_insert_succeeds'] = true;
+$GLOBALS['derma_vault_test_dbdelta_sql'] = [];
 $GLOBALS['wpdb'] = new DermaVaultTestWpdb();
 
 function derma_vault_test_reset(): void
@@ -61,6 +72,8 @@ function derma_vault_test_reset(): void
     $GLOBALS['derma_vault_test_options'] = [];
     $GLOBALS['derma_vault_test_routes'] = [];
     $GLOBALS['derma_vault_test_current_user_id'] = 99;
+    $GLOBALS['derma_vault_test_audit_insert_succeeds'] = true;
+    $GLOBALS['derma_vault_test_dbdelta_sql'] = [];
 }
 
 function register_rest_route(string $namespace, string $route, array $args): bool
@@ -136,4 +149,18 @@ function wp_verify_nonce(string $nonce, string $action): bool
 function wp_die(string $message = ''): never
 {
     throw new DermaVaultTestStop($message);
+}
+
+function dbDelta(string $sql): array
+{
+    $GLOBALS['derma_vault_test_dbdelta_sql'][] = $sql;
+
+    return [];
+}
+
+function update_option(string $option, mixed $value): bool
+{
+    $GLOBALS['derma_vault_test_options'][$option] = $value;
+
+    return true;
 }

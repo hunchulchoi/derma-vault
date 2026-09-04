@@ -12,7 +12,9 @@ final class Migrations
     {
         global $wpdb;
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        if (! function_exists('dbDelta')) {
+            require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        }
 
         $table = $wpdb->prefix . 'derma_vault_audit_log';
         $collation = $wpdb->get_charset_collate();

@@ -69,6 +69,46 @@ final class MembershipApprovalTest extends TestCase
         self::assertSame(88, $GLOBALS['derma_vault_test_audit_rows'][0]['admin_id']);
     }
 
+    public function testApprovalWorkflowRejectsTransitionsFromNonPendingStatuses(): void
+    {
+        $approvedMemberId = $this->service->register($this->validInput());
+        $this->service->approve($approvedMemberId, 99);
+
+        try {
+            $this->service->reject($approvedMemberId, 99, 'Late evidence');
+            self::fail('Approved members must not be rejected by the initial review workflow.');
+        } catch (\InvalidArgumentException) {
+        }
+
+        $rejectedMemberId = $this->service->register($this->validInput());
+        $this->service->reject($rejectedMemberId, 99, 'Evidence was incomplete');
+
+        try {
+            $this->service->approve($rejectedMemberId, 99);
+            self::fail('Rejected members must not be approved by the initial review workflow.');
+        } catch (\InvalidArgumentException) {
+        }
+
+        self::assertSame('approved', get_user_meta($approvedMemberId, 'derma_membership_status', true));
+        self::assertSame('rejected', get_user_meta($rejectedMemberId, 'derma_membership_status', true));
+        self::assertSame('Evidence was incomplete', get_user_meta($rejectedMemberId, 'derma_membership_rejection_reason', true));
+        self::assertCount(2, $GLOBALS['derma_vault_test_audit_rows']);
+    }
+
+    public function testAuditPersistenceFailureDoesNotCompleteApproval(): void
+    {
+        $memberId = $this->service->register($this->validInput());
+        $GLOBALS['derma_vault_test_audit_insert_succeeds'] = false;
+
+        $this->expectException(\RuntimeException::class);
+
+        try {
+            $this->service->approve($memberId, 99);
+        } finally {
+            self::assertSame('pending', get_user_meta($memberId, 'derma_membership_status', true));
+        }
+    }
+
     /** @return array<string, mixed> */
     private function validInput(): array
     {

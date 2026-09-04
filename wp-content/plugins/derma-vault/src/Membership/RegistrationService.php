@@ -19,7 +19,7 @@ final class RegistrationService
     /** @param array<string, mixed> $input */
     public function register(array $input): int
     {
-        $this->validateRegistration($input);
+        $phone = $this->validateRegistration($input);
 
         $email = (string) $input['email'];
         $userId = wp_insert_user([
@@ -35,7 +35,7 @@ final class RegistrationService
 
         update_user_meta($userId, 'derma_membership_status', Status::Pending->value);
         update_user_meta($userId, 'derma_hospital', sanitize_text_field((string) $input['hospital']));
-        update_user_meta($userId, 'derma_phone', sanitize_text_field((string) $input['phone']));
+        update_user_meta($userId, 'derma_phone', $phone);
         update_user_meta(
             $userId,
             'derma_identifier_type',
@@ -73,10 +73,9 @@ final class RegistrationService
     private function changeStatus(int $userId, int $adminId, Status $nextStatus, ?string $reason = null): void
     {
         $beforeStatus = (string) get_user_meta($userId, 'derma_membership_status', true);
-        update_user_meta($userId, 'derma_membership_status', $nextStatus->value);
 
-        if ($reason !== null) {
-            update_user_meta($userId, 'derma_membership_rejection_reason', $reason);
+        if ($beforeStatus !== Status::Pending->value) {
+            throw new InvalidArgumentException('Only pending members can be reviewed.');
         }
 
         $this->auditLogger->logMembershipChange(
@@ -86,10 +85,19 @@ final class RegistrationService
             $nextStatus->value,
             $reason,
         );
+
+        update_user_meta($userId, 'derma_membership_status', $nextStatus->value);
+
+        if ($reason !== null) {
+            update_user_meta($userId, 'derma_membership_rejection_reason', $reason);
+        }
     }
 
-    /** @param array<string, mixed> $input */
-    private function validateRegistration(array $input): void
+    /**
+     * @param array<string, mixed> $input
+     * @return string Normalized Korean mobile number.
+     */
+    private function validateRegistration(array $input): string
     {
         $requiredFields = [
             'name',
@@ -111,8 +119,20 @@ final class RegistrationService
             throw new InvalidArgumentException('A valid email address is required.');
         }
 
+        $phone = preg_replace('/[^0-9]/', '', (string) $input['phone']);
+
+        if ($phone === null || preg_match('/^01[016789][0-9]{7,8}$/', $phone) !== 1) {
+            throw new InvalidArgumentException('A valid Korean mobile phone number is required.');
+        }
+
+        if (sanitize_text_field((string) $input['identifier_type']) !== 'medical-license') {
+            throw new InvalidArgumentException('Unsupported identifier type.');
+        }
+
         if (! isset($input['privacy_consent']) || $input['privacy_consent'] !== true) {
             throw new InvalidArgumentException('Privacy consent is required.');
         }
+
+        return $phone;
     }
 }

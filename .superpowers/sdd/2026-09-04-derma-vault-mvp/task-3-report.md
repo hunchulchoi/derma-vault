@@ -25,3 +25,16 @@
 
 - Verification used the repository's container workflow. It did not connect to or print values from the shared MariaDB `.env` configuration.
 - Existing uncommitted changes in the MVP plan and design files were left untouched because they are outside Task 3.
+
+## Review remediation: round 1
+
+- Registration now accepts only the documented `medical-license` identifier type and normalizes valid Korean mobile numbers to digits before metadata storage; malformed numbers and unsupported types are rejected.
+- The initial review workflow now permits approval or rejection only from `pending`. A rejection continues to require and persist its reason.
+- Added an executable, repeatable migration test covering `dbDelta()` invocation and audit-schema version persistence across two runs.
+- Audit persistence now happens before the status write and throws when the insert fails, so an audit failure leaves the member in `pending` rather than silently completing approval or rejection.
+
+### Remediation verification
+
+- Focused review suite: 13 tests / 27 assertions, pass; PHPCS clean.
+- `bash scripts/verify-php.sh`: 19 tests / 44 assertions, pass; PHPCS clean.
+- `git diff --check`: pass.

@@ -33,6 +33,27 @@ final class RegistrationServiceTest extends TestCase
         $this->service->register($this->validInput(['privacy_consent' => false]));
     }
 
+    public function testRegistrationNormalizesKoreanMobilePhoneBeforePersisting(): void
+    {
+        $id = $this->service->register($this->validInput(['phone' => '010 1234 5678']));
+
+        self::assertSame('01012345678', get_user_meta($id, 'derma_phone', true));
+    }
+
+    public function testRegistrationRejectsMalformedPhone(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->service->register($this->validInput(['phone' => 'not-a-phone']));
+    }
+
+    public function testRegistrationRejectsUnsupportedIdentifierType(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->service->register($this->validInput(['identifier_type' => 'unverified-type']));
+    }
+
     public function testRegistrationRouteRequiresAValidRestNonce(): void
     {
         Plugin::boot();
