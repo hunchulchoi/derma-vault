@@ -93,6 +93,8 @@ $GLOBALS['derma_vault_test_posts'] = [];
 $GLOBALS['derma_vault_test_filters'] = [];
 $GLOBALS['derma_vault_test_terms'] = [];
 $GLOBALS['derma_vault_test_actions'] = [];
+$GLOBALS['derma_vault_test_settings_errors'] = [];
+$GLOBALS['derma_vault_test_menus'] = [];
 $GLOBALS['wpdb'] = new DermaVaultTestWpdb();
 
 function derma_vault_test_reset(): void
@@ -115,6 +117,11 @@ function derma_vault_test_reset(): void
     $GLOBALS['derma_vault_test_filters'] = [];
     $GLOBALS['derma_vault_test_terms'] = [];
     $GLOBALS['derma_vault_test_actions'] = [];
+    $GLOBALS['derma_vault_test_settings_errors'] = [];
+    $GLOBALS['derma_vault_test_menus'] = [];
+    $_GET = [];
+    $_POST = [];
+    $_FILES = [];
 }
 
 function register_rest_route(string $namespace, string $route, array $args): bool
@@ -130,6 +137,28 @@ function add_action(string $hook, callable $callback): void
     if ($hook === 'rest_api_init') {
         $callback();
     }
+}
+
+function add_menu_page(
+    string $pageTitle,
+    string $menuTitle,
+    string $capability,
+    string $menuSlug,
+    callable $callback,
+    string $iconUrl = '',
+    ?int $position = null,
+): string {
+    $GLOBALS['derma_vault_test_menus'][] = compact(
+        'pageTitle',
+        'menuTitle',
+        'capability',
+        'menuSlug',
+        'callback',
+        'iconUrl',
+        'position',
+    );
+
+    return $menuSlug;
 }
 
 function derma_vault_test_do_action(string $hook, mixed ...$arguments): void
@@ -223,20 +252,91 @@ function get_current_user_id(): int
     return $GLOBALS['derma_vault_test_current_user_id'];
 }
 
+function get_userdata(int $userId): object|false
+{
+    $user = $GLOBALS['derma_vault_test_users'][$userId] ?? null;
+    if ($user === null) {
+        return false;
+    }
+
+    return (object) [
+        'ID' => $userId,
+        'display_name' => $user['display_name'] ?? '',
+        'user_email' => $user['user_email'] ?? '',
+    ];
+}
+
+/** @return list<object> */
+function get_users(array $args = []): array
+{
+    $users = [];
+    foreach (array_keys($GLOBALS['derma_vault_test_users']) as $userId) {
+        $user = get_userdata($userId);
+        if ($user !== false) {
+            $users[] = $user;
+        }
+    }
+
+    return $users;
+}
+
 function is_user_logged_in(): bool
 {
     return get_current_user_id() > 0;
 }
 
-function wp_verify_nonce(string $nonce, string $action): bool
+function wp_verify_nonce(string $nonce, string $action): int|false
 {
-    return in_array($action, ['derma-vault-member-action', 'derma-vault-content-save', 'wp_rest'], true)
-        && $GLOBALS['derma_vault_test_nonce_valid'];
+    return in_array($action, ['derma-vault-member-action', 'derma-vault-content-save', 'wp_rest', 'dv_register'], true)
+        && $GLOBALS['derma_vault_test_nonce_valid'] ? 1 : false;
 }
 
 function sanitize_key(string $value): string
 {
     return strtolower((string) preg_replace('/[^a-z0-9_\-]/', '', $value));
+}
+
+function absint(mixed $value): int
+{
+    return abs((int) $value);
+}
+
+function admin_url(string $path = ''): string
+{
+    return '/wp-admin/' . ltrim($path, '/');
+}
+
+function home_url(string $path = ''): string
+{
+    return '/' . ltrim($path, '/');
+}
+
+function esc_html(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
+
+function esc_attr(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
+
+function esc_url(string $value): string
+{
+    return $value;
+}
+
+function wp_nonce_field(string $action, string $name = '_wpnonce'): void
+{
+    echo '<input type="hidden" name="' . esc_attr($name) . '" value="valid-nonce" data-action="'
+        . esc_attr($action) . '">';
+}
+
+function wp_safe_redirect(string $location): bool
+{
+    $GLOBALS['derma_vault_test_redirect'] = $location;
+
+    return true;
 }
 
 function sanitize_textarea_field(string $value): string
@@ -281,6 +381,20 @@ function get_post_type(int $postId): string
 function wp_is_post_revision(int $postId): bool
 {
     return false;
+}
+
+function wp_is_post_autosave(int $postId): bool
+{
+    return false;
+}
+
+function add_settings_error(string $setting, string $code, string $message, string $type = 'error'): void
+{
+    $GLOBALS['derma_vault_test_settings_errors'][] = compact('setting', 'code', 'message', 'type');
+}
+
+function settings_errors(string $setting = ''): void
+{
 }
 
 /** @return list<string> */

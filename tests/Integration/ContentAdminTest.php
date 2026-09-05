@@ -29,6 +29,9 @@ final class ContentAdminTest extends TestCase
         self::assertSame(['dv_video_category', 'dv_material_product', 'dv_material_type'], array_keys($GLOBALS['derma_vault_test_taxonomies']));
         self::assertTrue($GLOBALS['derma_vault_test_post_types']['dv_material']['public']);
         self::assertFalse($GLOBALS['derma_vault_test_post_types']['dv_material']['publicly_queryable']);
+        self::assertFalse($GLOBALS['derma_vault_test_post_types']['dv_material']['show_in_rest']);
+        self::assertTrue($GLOBALS['derma_vault_test_post_types']['dv_material']['exclude_from_search']);
+        self::assertFalse($GLOBALS['derma_vault_test_post_types']['dv_material']['has_archive']);
     }
 
     public function testStoresSanitizedVideoMetadataForAuthorizedEditor(): void
@@ -77,6 +80,31 @@ final class ContentAdminTest extends TestCase
         $this->fields->savePost(25);
 
         self::assertSame([], $GLOBALS['derma_vault_test_post_meta']);
+    }
+
+    public function testProgrammaticProtectedPostSaveWithoutTheFormPayloadIsANoOp(): void
+    {
+        $this->createPost(27, 'dv_notice');
+        $_POST = [];
+        $GLOBALS['derma_vault_test_nonce_valid'] = false;
+
+        $this->fields->savePost(27);
+
+        self::assertSame([], $GLOBALS['derma_vault_test_post_meta']);
+    }
+
+    public function testInvalidAdminFieldsAreReportedWithoutAbortingThePostSaveRequest(): void
+    {
+        $this->createPost(28, 'dv_video');
+        $_POST = [
+            '_derma_vault_nonce' => 'valid-nonce',
+            'derma_vault' => ['vimeo_id' => 'not-a-vimeo-id'],
+        ];
+
+        $this->fields->savePost(28);
+
+        self::assertSame('invalid-content-fields', $GLOBALS['derma_vault_test_settings_errors'][0]['code']);
+        self::assertSame('', get_post_meta(28, 'derma_vimeo_id', true));
     }
 
     public function testStoresMaterialControlsForAuthorizedEditor(): void

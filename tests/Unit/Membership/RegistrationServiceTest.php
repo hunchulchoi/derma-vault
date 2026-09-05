@@ -43,6 +43,16 @@ final class RegistrationServiceTest extends TestCase
         $this->service->register($this->validInput(['privacy_consent' => false]));
     }
 
+    public function testRegistrationRequiresAndForwardsTheSuppliedPasswordToWordPress(): void
+    {
+        $id = $this->service->register($this->validInput(['password' => 'Correct-Horse-1']));
+
+        self::assertSame('Correct-Horse-1', $GLOBALS['derma_vault_test_users'][$id]['user_pass']);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->service->register($this->validInput(['password' => '']));
+    }
+
     public function testRegistrationNormalizesKoreanMobilePhoneBeforePersisting(): void
     {
         $id = $this->service->register($this->validInput(['phone' => '010 1234 5678']));
@@ -71,6 +81,20 @@ final class RegistrationServiceTest extends TestCase
         $this->service->register($this->validInput(['identifier_type' => 'unverified-type']));
     }
 
+    public function testRegistrationAcceptsBothApprovedIdentifierTypes(): void
+    {
+        $businessId = $this->service->register($this->validInput([
+            'identifier_type' => 'business_registration',
+            'identifier' => '123-45-67890',
+        ]));
+        $licenseId = $this->service->register($this->validInput([
+            'identifier_type' => 'medical_license',
+        ]));
+
+        self::assertSame('business_registration', get_user_meta($businessId, 'derma_identifier_type', true));
+        self::assertSame('medical_license', get_user_meta($licenseId, 'derma_identifier_type', true));
+    }
+
     public function testRegistrationRejectsEvidenceKeyOutsidePrivateUuidNamespace(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -86,6 +110,15 @@ final class RegistrationServiceTest extends TestCase
         self::assertTrue(($route['permission_callback'])(new \DermaVaultTestRequest('valid-nonce')));
         $GLOBALS['derma_vault_test_nonce_valid'] = false;
         self::assertFalse(($route['permission_callback'])(new \DermaVaultTestRequest('valid-nonce')));
+    }
+
+    public function testLegacyJsonRegistrationRouteCannotCreateAnAccountFromACallerSuppliedEvidenceKey(): void
+    {
+        Plugin::boot();
+        $route = $GLOBALS['derma_vault_test_routes']['derma-vault/v1/register'];
+
+        self::assertSame(['error' => 'Use the registration form.'], ($route['callback'])(new \DermaVaultTestRequest('valid-nonce')));
+        self::assertSame([], $GLOBALS['derma_vault_test_users']);
     }
 
     public function testProtectedMaterialRouteRequiresAuthenticatedWordPressUser(): void
@@ -111,7 +144,8 @@ final class RegistrationServiceTest extends TestCase
             'hospital' => 'Derma Clinic',
             'email' => 'dr.kim@example.test',
             'phone' => '010-1234-5678',
-            'identifier_type' => 'medical-license',
+            'password' => 'Correct-Horse-1',
+            'identifier_type' => 'medical_license',
             'identifier' => 'MED-00001',
             'evidence_object_key' => 'evidence/00000000-0000-4000-8000-000000000001',
             'privacy_consent' => true,

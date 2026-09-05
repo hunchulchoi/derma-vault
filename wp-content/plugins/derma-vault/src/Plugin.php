@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace DermaVault;
 
+use DateTimeImmutable;
 use DermaVault\Database\Migrations;
 use DermaVault\Audit\AuditLogger;
 use DermaVault\Membership\AccessPolicy;
+use DermaVault\Membership\AdminMemberPage;
 use DermaVault\Membership\RegistrationService;
+use DermaVault\Membership\RegistrationSubmissionHandler;
 use DermaVault\Content\AdminFields;
 use DermaVault\Content\ContentTypes;
 use DermaVault\Content\MaterialUpload;
@@ -16,7 +19,6 @@ use DermaVault\Search\RelevanssiIntegration;
 use DermaVault\Storage\EvidenceRetention;
 use DermaVault\Storage\ProtectedDownloadController;
 use DermaVault\Storage\S3ObjectStorage;
-use InvalidArgumentException;
 
 final class Plugin
 {
@@ -30,6 +32,19 @@ final class Plugin
             (new ContentTypes())->register();
         });
         (new AdminFields())->register();
+        (new AdminMemberPage(new RegistrationService()))->register();
+        add_action('admin_post_dv_register', static function (): never {
+            (new RegistrationSubmissionHandler(
+                new RegistrationService(),
+                S3ObjectStorage::fromEnvironment(),
+            ))->handle();
+        });
+        add_action('admin_post_nopriv_dv_register', static function (): never {
+            (new RegistrationSubmissionHandler(
+                new RegistrationService(),
+                S3ObjectStorage::fromEnvironment(),
+            ))->handle();
+        });
         add_action('before_delete_post', static function (int $postId): void {
             (new MaterialUpload(S3ObjectStorage::fromEnvironment()))->deletePermanently($postId);
         });
@@ -52,16 +67,10 @@ final class Plugin
             'permission_callback' => static fn (object $request): bool => wp_verify_nonce(
                 (string) $request->get_header('X-WP-Nonce'),
                 'wp_rest',
-            ),
-            'callback' => static function (object $request): array {
-                try {
-                    $userId = (new RegistrationService())->register($request->get_params());
-                } catch (InvalidArgumentException $exception) {
-                    return ['error' => $exception->getMessage()];
-                }
-
-                return ['user_id' => $userId, 'status' => 'pending'];
-            },
+            ) !== false,
+            // Registration requires a server-verified multipart evidence upload; this
+            // legacy JSON route must never accept a caller-supplied object key.
+            'callback' => static fn (object $request): array => ['error' => 'Use the registration form.'],
         ]);
 
         register_rest_route('derma-vault/v1', '/materials/(?P<id>\\d+)/view', [
@@ -98,10 +107,14 @@ final class Plugin
                     return null;
                 }
 
-                $from = (string) get_post_meta($materialId, 'derma_visible_from', true);
-                $until = (string) get_post_meta($materialId, 'derma_visible_until', true);
-                $now = time();
-                if (($from !== '' && strtotime($from) > $now) || ($until !== '' && strtotime($until) < $now)) {
+                $rawFrom = (string) get_post_meta($materialId, 'derma_visible_from', true);
+                $rawUntil = (string) get_post_meta($materialId, 'derma_visible_until', true);
+                $from = self::metaDate($rawFrom);
+                $until = self::metaDate($rawUntil);
+                if (($rawFrom !== '' && $from === null) || ($rawUntil !== '' && $until === null)) {
+                    return null;
+                }
+                if (! (new PublicationPolicy())->isVisible(new DateTimeImmutable('now'), $from, $until)) {
                     return null;
                 }
 
@@ -109,11 +122,34 @@ final class Plugin
                     'object_key' => (string) get_post_meta($materialId, 'derma_object_key', true),
                     'is_published' => true,
                     'can_view' => get_post_meta($materialId, 'derma_allow_view', true) !== '0',
+                    'mime_type' => (string) get_post_meta($materialId, 'derma_mime_type', true),
+                    'download_allowed' => get_post_meta($materialId, 'derma_download_allowed', true) === '1',
                 ];
             },
             static function (int $materialId, int $userId, string $result): void {
                 (new AuditLogger())->logProtectedMaterialAccess($userId, $materialId, $result);
             },
+            static function (int $userId): array {
+                $user = get_userdata($userId);
+
+                return [
+                    'name' => $user === false ? '' : (string) $user->display_name,
+                    'hospital' => (string) get_user_meta($userId, 'derma_hospital', true),
+                ];
+            },
         );
+    }
+
+    private static function metaDate(string $value): ?DateTimeImmutable
+    {
+        if ($value === '') {
+            return null;
+        }
+
+        try {
+            return new DateTimeImmutable($value);
+        } catch (\Exception) {
+            return null;
+        }
     }
 }

@@ -27,6 +27,7 @@ final class RegistrationService
         $userId = wp_insert_user([
             'user_login' => $email,
             'user_email' => $email,
+            'user_pass' => (string) $input['password'],
             'display_name' => sanitize_text_field((string) $input['name']),
             'role' => 'subscriber',
         ]);
@@ -107,6 +108,7 @@ final class RegistrationService
             'hospital',
             'email',
             'phone',
+            'password',
             'identifier_type',
             'identifier',
             'evidence_object_key',
@@ -122,6 +124,10 @@ final class RegistrationService
             throw new InvalidArgumentException('A valid email address is required.');
         }
 
+        if (strlen((string) $input['password']) < 8) {
+            throw new InvalidArgumentException('A password of at least 8 characters is required.');
+        }
+
         $rawPhone = (string) $input['phone'];
 
         if (preg_match('/^[0-9\s()\-]+$/', $rawPhone) !== 1) {
@@ -134,11 +140,12 @@ final class RegistrationService
             throw new InvalidArgumentException('A valid Korean mobile phone number is required.');
         }
 
-        if (sanitize_text_field((string) $input['identifier_type']) !== 'medical-license') {
+        $identifierType = sanitize_text_field((string) $input['identifier_type']);
+        if (! in_array($identifierType, ['business_registration', 'medical_license'], true)) {
             throw new InvalidArgumentException('Unsupported identifier type.');
         }
 
-        if (! isset($input['privacy_consent']) || $input['privacy_consent'] !== true) {
+        if (! isset($input['privacy_consent']) || ! in_array($input['privacy_consent'], [true, '1', 1], true)) {
             throw new InvalidArgumentException('Privacy consent is required.');
         }
 

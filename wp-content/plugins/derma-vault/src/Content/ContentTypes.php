@@ -16,8 +16,13 @@ final class ContentTypes
                 'label' => $this->labelFor($postType),
                 'public' => true,
                 'publicly_queryable' => false,
+                'exclude_from_search' => true,
+                'has_archive' => false,
+                'rewrite' => false,
                 'show_ui' => true,
-                'show_in_rest' => true,
+                // Protected content must not be enumerable through public REST endpoints.
+                // The classic editor remains available to authorized administrators.
+                'show_in_rest' => false,
                 'supports' => ['title', 'editor'],
                 'capability_type' => 'post',
                 'map_meta_cap' => true,

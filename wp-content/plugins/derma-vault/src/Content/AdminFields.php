@@ -17,6 +17,9 @@ final class AdminFields
     {
         add_action('save_post', [$this, 'savePost']);
         add_action('add_meta_boxes', [$this, 'registerMetaBoxes']);
+        add_action('admin_notices', static function (): void {
+            settings_errors('derma-vault-content');
+        });
     }
 
     public function registerMetaBoxes(): void
@@ -55,15 +58,27 @@ final class AdminFields
 
     public function savePost(int $postId): void
     {
-        if (! in_array(get_post_type($postId), ContentTypes::PROTECTED_TYPES, true) || $this->isSaving) {
+        if (
+            ! in_array(get_post_type($postId), ContentTypes::PROTECTED_TYPES, true)
+            || $this->isSaving
+            || (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)
+            || wp_is_post_autosave($postId)
+            || ! isset($_POST['derma_vault'], $_POST['_derma_vault_nonce'])
+            || ! is_array($_POST['derma_vault'])
+        ) {
             return;
         }
 
         $this->isSaving = true;
         try {
-            $fields = isset($_POST['derma_vault']) && is_array($_POST['derma_vault']) ? $_POST['derma_vault'] : [];
-            $nonce = isset($_POST['_derma_vault_nonce']) ? (string) $_POST['_derma_vault_nonce'] : '';
-            $this->save($postId, $nonce, $fields);
+            /** @var array<string, mixed> $fields */
+            $fields = $_POST['derma_vault'];
+            $nonce = (string) $_POST['_derma_vault_nonce'];
+            try {
+                $this->save($postId, $nonce, $fields);
+            } catch (InvalidArgumentException $exception) {
+                add_settings_error('derma-vault-content', 'invalid-content-fields', $exception->getMessage(), 'error');
+            }
         } finally {
             $this->isSaving = false;
         }
