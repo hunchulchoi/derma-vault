@@ -36,6 +36,14 @@ final class RegistrationServiceTest extends TestCase
         self::assertLessThanOrEqual(time() + (31 * 86400), strtotime($deadline));
     }
 
+    public function testRegistrationFailsClosedWhenWordPressCannotPersistMemberMetadata(): void
+    {
+        $GLOBALS['derma_vault_test_user_meta_update_succeeds'] = false;
+
+        $this->expectException(\RuntimeException::class);
+        $this->service->register($this->validInput());
+    }
+
     public function testRegistrationRejectsMissingPrivacyConsent(): void
     {
         $this->expectException(\InvalidArgumentException::class);

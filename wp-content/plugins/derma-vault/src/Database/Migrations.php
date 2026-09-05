@@ -6,7 +6,7 @@ namespace DermaVault\Database;
 
 final class Migrations
 {
-    private const SCHEMA_VERSION = '2';
+    private const SCHEMA_VERSION = '3';
 
     public function upgradeIfNeeded(): void
     {
@@ -38,6 +38,8 @@ final class Migrations
                 event_type varchar(40) NOT NULL DEFAULT 'membership_change',
                 material_id bigint(20) unsigned NULL,
                 result varchar(40) NULL,
+                ip_hash varchar(64) NULL,
+                user_agent varchar(255) NULL,
                 created_at datetime NOT NULL,
                 PRIMARY KEY  (id),
                 KEY user_id (user_id),

@@ -9,6 +9,7 @@ use DermaVault\Security\IdentifierCipher;
 use DermaVault\Storage\EvidenceRetention;
 use DermaVault\Storage\S3ObjectStorage;
 use InvalidArgumentException;
+use RuntimeException;
 
 final class RegistrationService
 {
@@ -36,26 +37,26 @@ final class RegistrationService
             throw new InvalidArgumentException('Unable to register member.');
         }
 
-        update_user_meta($userId, 'derma_membership_status', Status::Pending->value);
-        update_user_meta($userId, 'derma_hospital', sanitize_text_field((string) $input['hospital']));
-        update_user_meta($userId, 'derma_phone', $phone);
-        update_user_meta(
+        $this->storeMeta($userId, 'derma_membership_status', Status::Pending->value);
+        $this->storeMeta($userId, 'derma_hospital', sanitize_text_field((string) $input['hospital']));
+        $this->storeMeta($userId, 'derma_phone', $phone);
+        $this->storeMeta(
             $userId,
             'derma_identifier_type',
             sanitize_text_field((string) $input['identifier_type']),
         );
-        update_user_meta(
+        $this->storeMeta(
             $userId,
             'derma_identifier_ciphertext',
             $this->identifierCipher->encrypt((string) $input['identifier']),
         );
-        update_user_meta(
+        $this->storeMeta(
             $userId,
             'derma_evidence_object_key',
             sanitize_text_field((string) $input['evidence_object_key']),
         );
-        update_user_meta($userId, 'derma_evidence_delete_after', EvidenceRetention::deadlineFromNow());
-        update_user_meta($userId, 'derma_privacy_consent', '1');
+        $this->storeMeta($userId, 'derma_evidence_delete_after', EvidenceRetention::deadlineFromNow());
+        $this->storeMeta($userId, 'derma_privacy_consent', '1');
 
         return $userId;
     }
@@ -90,10 +91,10 @@ final class RegistrationService
             $reason,
         );
 
-        update_user_meta($userId, 'derma_membership_status', $nextStatus->value);
+        $this->storeMeta($userId, 'derma_membership_status', $nextStatus->value);
 
         if ($reason !== null) {
-            update_user_meta($userId, 'derma_membership_rejection_reason', $reason);
+            $this->storeMeta($userId, 'derma_membership_rejection_reason', $reason);
         }
     }
 
@@ -154,5 +155,12 @@ final class RegistrationService
         }
 
         return $phone;
+    }
+
+    private function storeMeta(int $userId, string $key, string $value): void
+    {
+        if (update_user_meta($userId, $key, $value) === false) {
+            throw new RuntimeException('Unable to persist member metadata.');
+        }
     }
 }

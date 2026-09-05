@@ -23,7 +23,7 @@ final class DermaVaultTestWpdb
     public string $prefix = 'wp_';
 
     /** @param array<string, mixed> $data */
-    public function insert(string $table, array $data): bool
+    public function insert(string $table, array $data): int|false
     {
         if ($GLOBALS['derma_vault_test_audit_insert_succeeds'] === false) {
             return false;
@@ -31,7 +31,7 @@ final class DermaVaultTestWpdb
 
         $GLOBALS['derma_vault_test_audit_rows'][] = $data;
 
-        return true;
+        return 1;
     }
 
     public function get_charset_collate(): string
@@ -95,6 +95,7 @@ $GLOBALS['derma_vault_test_terms'] = [];
 $GLOBALS['derma_vault_test_actions'] = [];
 $GLOBALS['derma_vault_test_settings_errors'] = [];
 $GLOBALS['derma_vault_test_menus'] = [];
+$GLOBALS['derma_vault_test_user_meta_update_succeeds'] = true;
 $GLOBALS['wpdb'] = new DermaVaultTestWpdb();
 
 function derma_vault_test_reset(): void
@@ -119,6 +120,7 @@ function derma_vault_test_reset(): void
     $GLOBALS['derma_vault_test_actions'] = [];
     $GLOBALS['derma_vault_test_settings_errors'] = [];
     $GLOBALS['derma_vault_test_menus'] = [];
+    $GLOBALS['derma_vault_test_user_meta_update_succeeds'] = true;
     $_GET = [];
     $_POST = [];
     $_FILES = [];
@@ -207,11 +209,15 @@ function is_wp_error(mixed $thing): bool
     return false;
 }
 
-function update_user_meta(int $userId, string $key, mixed $value): bool
+function update_user_meta(int $userId, string $key, mixed $value): int|false
 {
+    if ($GLOBALS['derma_vault_test_user_meta_update_succeeds'] === false) {
+        return false;
+    }
+
     $GLOBALS['derma_vault_test_meta'][$userId][$key] = $value;
 
-    return true;
+    return 1;
 }
 
 function get_user_meta(int $userId, string $key, bool $single = false): mixed

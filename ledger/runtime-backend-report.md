@@ -33,9 +33,24 @@
   viewer name/hospital. Publication windows use `PublicationPolicy`, including
   denial at the exact visibility-end instant.
 
+## Audit persistence repair
+
+- `$wpdb->insert()` success is now checked with `=== false`, matching
+  WordPress's `int|false` return contract. A successful real insert returns
+  `1`; it no longer aborts approval or protected-material access.
+- Schema version 3 adds nullable `ip_hash` and `user_agent` audit columns.
+  The IP is HMAC-SHA-256 using the WordPress auth salt, while the user agent is
+  sanitized and limited to 255 characters. No raw IP address or identifier is
+  written to the audit row.
+- Registration metadata persistence also checks only `=== false`, so valid
+  WordPress metadata IDs are accepted and a genuine persistence failure fails
+  the registration request.
+
 ## Verification
 
 - Targeted container verification passed: 44 tests, 100 assertions, plus PHPCS
   for the runtime files changed by this task.
+- Audit/migration/registration follow-up verification passed: 23 tests, 54
+  assertions, plus PHPCS for the changed production files.
 - A later full-suite run was blocked by a concurrent `LoginRateLimiterTest`
   failure outside this runtime scope; it did not run the global lint phase.
