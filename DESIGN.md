@@ -1,0 +1,17 @@
+# Derma Vault design system
+
+Approved visual direction: Korean editorial archive, warm ivory, charcoal and restrained teal. This implements the already approved direction without another concept round.
+
+The home page introduces the archive with a large Korean editorial headline and a typographic directory. Approved members see published videos, materials and schedules; public visitors see only generic descriptions of these collections. No real clinical content or efficacy claims were supplied. Any provisioned demonstration entries must explicitly include `예시` in their titles.
+
+Color tokens: paper `#F7F6F2`, white surface `#FFFFFF`, ink `#242B29`, secondary ink `#606761`, teal `#175C50`, pale teal `#E6EEEA`, divider `#D7DBD4`, danger `#A4312A`. Text uses readable contrast; teal denotes actions, selected state and membership status. No gradients, decorative glass or invented clinical photography.
+
+Typography: self-hosted Pretendard Variable v1.3.9, falling back to Korean sans-serif during load. Its SIL Open Font License is shipped alongside the font. Editorial headlines use generous leading, balanced wrapping and tracking no tighter than -0.04em. Body text is 16px with 1.75 line height; form controls stay at least 16px on mobile. The Latin wordmark uses a compact weighted sans-serif. Date and duration numerals are tabular.
+
+Layout: 1248px maximum content width with fluid gutters; 88px desktop masthead; asymmetric home introduction; archive results use flat typographic cards with 16:10 covers. Materials and announcements use divider-separated rows. Reading surfaces cap prose at 72ch. The desktop navigation becomes an accessible disclosure at 900px. All action targets are at least 44px high; the smallest viewport is 320px.
+
+Interaction: keyboard-visible teal focus outlines, branded selection and caret, explicit error/empty/loading states. Native selects and server-submitted search preserve URLs and pagination. One authored motion is the directory row's arrow sliding toward its destination; reduced-motion preference disables transitions. No content is hidden behind entrance animation.
+
+Authorization: protected archives and single pages require the plugin's approved membership policy before rendering. Logged-out visitors go to sign-in; pending/rejected members go to status. Publication dates are checked in queries and single routes. Registration sends a nonce-protected multipart form to the plugin; credentials are never embedded in page code. Materials receive signed URLs only after authenticated REST access.
+
+Source boundaries: `assets/css/tokens.css` owns shared tokens; `assets/css/app.css` owns composition and states; `parts/content-card.php` owns reusable archive items; `parts/material-viewer.php` is the protected file-viewer integration boundary. UI content comes from WordPress and escapes output. Default WordPress themes remain untouched.
