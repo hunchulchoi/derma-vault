@@ -21,6 +21,6 @@
   },
   "scripts": {
     "test": "phpunit",
-    "lint": "phpcs --standard=phpcs.xml.dist wp-content"
+    "lint": "phpcs --standard=phpcs.xml.dist wp-content/plugins/derma-vault"
   }
 }

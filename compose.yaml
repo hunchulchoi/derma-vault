@@ -2,23 +2,29 @@ services:
   wordpress:
     image: wordpress:6.6-php8.3-apache
     ports:
-      - "${WP_PORT:-8080}:80"
-    environment:
-      WORDPRESS_DB_HOST: "${DB_HOST}:${DB_PORT:-3306}"
+      - "127.0.0.1:${WP_PORT:-18080}:80"
+    networks:
+      - default
+      - traefik
+      - mariadb
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik_default}"
+      - "traefik.http.routers.derma-vault.rule=Host(`${TRAEFIK_HOST:-derma-demo.devfor.link}`)"
+      - "traefik.http.routers.derma-vault.entrypoints=${TRAEFIK_ENTRYPOINTS:-websecure}"
+      - "traefik.http.routers.derma-vault.tls=true"
+      - "traefik.http.routers.derma-vault.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.services.derma-vault.loadbalancer.server.port=80"
+    environment: &wordpress-environment
+      WORDPRESS_DB_HOST: "${WP_DB_HOST:-mariadb}:${DB_PORT:-3306}"
       WORDPRESS_DB_NAME: "${DB_NAME}"
       WORDPRESS_DB_USER: "${DB_USER}"
       WORDPRESS_DB_PASSWORD: "${DB_PASSWORD}"
-      WORDPRESS_DEBUG: "${WP_DEBUG:-1}"
+      WORDPRESS_DEBUG: "${WP_DEBUG:-0}"
       WORDPRESS_TABLE_PREFIX: "${WP_TABLE_PREFIX:-dv_}"
       WORDPRESS_CONFIG_EXTRA: |
-        define('AUTH_KEY', getenv('WP_AUTH_KEY'));
-        define('SECURE_AUTH_KEY', getenv('WP_SECURE_AUTH_KEY'));
-        define('LOGGED_IN_KEY', getenv('WP_LOGGED_IN_KEY'));
-        define('NONCE_KEY', getenv('WP_NONCE_KEY'));
-        define('AUTH_SALT', getenv('WP_AUTH_SALT'));
-        define('SECURE_AUTH_SALT', getenv('WP_SECURE_AUTH_SALT'));
-        define('LOGGED_IN_SALT', getenv('WP_LOGGED_IN_SALT'));
-        define('NONCE_SALT', getenv('WP_NONCE_SALT'));
+        define('WP_HOME', getenv('WP_URL'));
+        define('WP_SITEURL', getenv('WP_URL'));
       WP_URL: "${WP_URL:-http://localhost:8080}"
       WP_TITLE: "${WP_TITLE:-Derma Vault}"
       S3_ENDPOINT: "${S3_ENDPOINT}"
@@ -38,26 +44,25 @@ services:
       VIMEO_ALLOWED_DOMAIN: "${VIMEO_ALLOWED_DOMAIN:-localhost}"
       DERMA_EVIDENCE_RETENTION_DAYS: "${DERMA_EVIDENCE_RETENTION_DAYS:-30}"
       DERMA_SIGNED_URL_TTL: "${DERMA_SIGNED_URL_TTL:-120}"
-      WP_AUTH_KEY: "${WP_AUTH_KEY:-development-only-auth-key-change-before-production}"
-      WP_SECURE_AUTH_KEY: "${WP_SECURE_AUTH_KEY:-development-only-secure-auth-key-change-before-production}"
-      WP_LOGGED_IN_KEY: "${WP_LOGGED_IN_KEY:-development-only-logged-in-key-change-before-production}"
-      WP_NONCE_KEY: "${WP_NONCE_KEY:-development-only-nonce-key-change-before-production}"
-      WP_AUTH_SALT: "${WP_AUTH_SALT:-development-only-auth-salt-change-before-production}"
-      WP_SECURE_AUTH_SALT: "${WP_SECURE_AUTH_SALT:-development-only-secure-auth-salt-change-before-production}"
-      WP_LOGGED_IN_SALT: "${WP_LOGGED_IN_SALT:-development-only-logged-in-salt-change-before-production}"
-      WP_NONCE_SALT: "${WP_NONCE_SALT:-development-only-nonce-salt-change-before-production}"
+      # Official entrypoint creates persistent random salts in wp-config.php.
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - wordpress_core:/var/www/html
       - ./wp-content:/var/www/html/wp-content
+      - ./vendor:/var/www/html/vendor:ro
+      - ./docker/apache/derma-hardening.conf:/etc/apache2/conf-enabled/derma-hardening.conf:ro
 
   wp-cli:
     image: wordpress:cli-php8.3
     user: "33:33"
     working_dir: /var/www/html
+    networks:
+      - default
+      - mariadb
     environment:
-      WORDPRESS_DB_HOST: "${DB_HOST}:${DB_PORT:-3306}"
+      <<: *wordpress-environment
+      WORDPRESS_DB_HOST: "${WP_DB_HOST:-mariadb}:${DB_PORT:-3306}"
       WORDPRESS_DB_NAME: "${DB_NAME}"
       WORDPRESS_DB_USER: "${DB_USER}"
       WORDPRESS_DB_PASSWORD: "${DB_PASSWORD}"
@@ -81,9 +86,18 @@ services:
     volumes:
       - wordpress_core:/var/www/html
       - ./wp-content:/var/www/html/wp-content
+      - ./vendor:/var/www/html/vendor:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     entrypoint: wp
 
 volumes:
   wordpress_core:
+
+networks:
+  mariadb:
+    external: true
+    name: "${MARIADB_NETWORK:-mariadb_default}"
+  traefik:
+    external: true
+    name: "${TRAEFIK_NETWORK:-traefik_default}"
