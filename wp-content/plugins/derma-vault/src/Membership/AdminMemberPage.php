@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 namespace DermaVault\Membership;
 
+use DermaVault\Audit\AuditLogger;
+use DermaVault\Storage\ObjectStorage;
+use DermaVault\Storage\S3ObjectStorage;
+
 final class AdminMemberPage
 {
     private const MENU_SLUG = 'derma-vault-members';
     private const ACTION = 'derma-vault-member-action';
+    private const EVIDENCE_URL_TTL_SECONDS = 120;
 
-    public function __construct(private readonly RegistrationService $registrationService)
-    {
+    public function __construct(
+        private readonly RegistrationService $registrationService,
+        private readonly ?ObjectStorage $evidenceStorage = null,
+        private readonly AuditLogger $auditLogger = new AuditLogger(),
+    ) {
     }
 
     public function approve(int $userId, string $nonce): void
@@ -23,6 +31,7 @@ final class AdminMemberPage
     {
         add_action('admin_menu', [$this, 'registerMenu']);
         add_action('admin_post_derma_vault_member_review', [$this, 'handlePost']);
+        add_action('admin_post_derma_vault_view_evidence', [$this, 'handleEvidenceView']);
     }
 
     public function registerMenu(): void
@@ -84,6 +93,38 @@ final class AdminMemberPage
         exit;
     }
 
+    public function handleEvidenceView(): never
+    {
+        $memberId = isset($_POST['member_id']) ? absint((string) $_POST['member_id']) : 0;
+        $nonce = isset($_POST['_wpnonce']) ? (string) $_POST['_wpnonce'] : '';
+
+        try {
+            $url = $this->evidenceUrl($memberId, $nonce);
+        } catch (\Throwable) {
+            wp_die('Unable to view registration evidence.');
+        }
+
+        nocache_headers();
+        wp_safe_redirect($url);
+        exit;
+    }
+
+    public function evidenceUrl(int $memberId, string $nonce): string
+    {
+        $this->authorizeEvidenceView($memberId, $nonce);
+        $objectKey = (string) get_user_meta($memberId, 'derma_evidence_object_key', true);
+        if (! S3ObjectStorage::isEvidenceKey($objectKey)) {
+            throw new \InvalidArgumentException('Registration evidence is unavailable.');
+        }
+
+        $this->auditLogger->logEvidenceAccess($memberId, get_current_user_id(), 'granted');
+
+        return (string) ($this->evidenceStorage ?? S3ObjectStorage::fromEnvironment())->temporaryUrl(
+            $objectKey,
+            self::EVIDENCE_URL_TTL_SECONDS,
+        );
+    }
+
     public function reject(int $userId, string $reason, string $nonce): void
     {
         $this->authorize($nonce);
@@ -131,6 +172,11 @@ final class AdminMemberPage
         $this->detailRow('Identifier', self::maskIdentifier($identifier));
         $this->detailRow('Status', (string) get_user_meta($memberId, 'derma_membership_status', true));
         echo '</dl><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '<input type="hidden" name="action" value="derma_vault_view_evidence">'
+            . '<input type="hidden" name="member_id" value="' . esc_attr((string) $memberId) . '">';
+        wp_nonce_field($this->evidenceNonceAction($memberId));
+        echo '<p><button class="button" type="submit">View submitted evidence</button></p></form>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field(self::ACTION);
         echo '<input type="hidden" name="action" value="derma_vault_member_review">'
             . '<input type="hidden" name="member_id" value="' . esc_attr((string) $memberId) . '">'
@@ -159,5 +205,21 @@ final class AdminMemberPage
         if (! current_user_can('manage_options') || ($verifyNonce && wp_verify_nonce($nonce, self::ACTION) === false)) {
             wp_die('Unauthorized member action.');
         }
+    }
+
+    private function authorizeEvidenceView(int $memberId, string $nonce): void
+    {
+        if (
+            $memberId < 1
+            || ! current_user_can('manage_options')
+            || wp_verify_nonce($nonce, $this->evidenceNonceAction($memberId)) === false
+        ) {
+            wp_die('Unauthorized registration evidence action.');
+        }
+    }
+
+    private function evidenceNonceAction(int $memberId): string
+    {
+        return 'derma-vault-evidence-view-' . $memberId;
     }
 }

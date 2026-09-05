@@ -60,6 +60,31 @@ final class AuditLogger
         }
     }
 
+    public function logEvidenceAccess(int $userId, int $adminId, string $result): void
+    {
+        global $wpdb;
+
+        $written = $wpdb->insert(
+            $wpdb->prefix . 'derma_vault_audit_log',
+            [
+                'user_id' => $userId,
+                'admin_id' => $adminId,
+                'before_status' => '',
+                'after_status' => '',
+                'reason' => null,
+                'event_type' => 'registration_evidence_access',
+                'material_id' => null,
+                'result' => $result,
+                ...$this->requestContext(),
+                'created_at' => gmdate('Y-m-d H:i:s'),
+            ],
+        );
+
+        if ($written === false) {
+            throw new RuntimeException('Unable to write registration evidence audit log.');
+        }
+    }
+
     /** @return array{ip_hash: ?string, user_agent: ?string} */
     private function requestContext(): array
     {

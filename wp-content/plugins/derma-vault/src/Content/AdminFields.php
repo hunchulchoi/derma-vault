@@ -13,10 +13,15 @@ final class AdminFields
     public const NONCE_ACTION = 'derma-vault-content-save';
     private bool $isSaving = false;
 
+    public function __construct(private readonly ?AdminMaterialUpload $materialUpload = null)
+    {
+    }
+
     public function register(): void
     {
         add_action('save_post', [$this, 'savePost']);
         add_action('add_meta_boxes', [$this, 'registerMetaBoxes']);
+        add_action('post_edit_form_tag', [$this, 'addMultipartEncoding']);
         add_action('admin_notices', static function (): void {
             settings_errors('derma-vault-content');
         });
@@ -56,6 +61,13 @@ final class AdminFields
         };
     }
 
+    public function addMultipartEncoding(\WP_Post $post): void
+    {
+        if ($post->post_type === 'dv_material') {
+            echo ' enctype="multipart/form-data"';
+        }
+    }
+
     public function savePost(int $postId): void
     {
         if (
@@ -76,8 +88,18 @@ final class AdminFields
             $nonce = (string) $_POST['_derma_vault_nonce'];
             try {
                 $this->save($postId, $nonce, $fields);
+                if (get_post_type($postId) === 'dv_material') {
+                    $this->saveMaterialUpload($postId);
+                }
             } catch (InvalidArgumentException $exception) {
                 add_settings_error('derma-vault-content', 'invalid-content-fields', $exception->getMessage(), 'error');
+            } catch (\Throwable) {
+                add_settings_error(
+                    'derma-vault-content',
+                    'material-upload-failed',
+                    'Unable to upload the material file. Existing material was kept.',
+                    'error',
+                );
             }
         } finally {
             $this->isSaving = false;
@@ -119,18 +141,22 @@ final class AdminFields
     /** @param array<string, mixed> $fields */
     private function saveMaterial(int $postId, array $fields): void
     {
-        $objectKey = $this->text($fields, 'object_key');
-        if ($objectKey !== '' && ! S3ObjectStorage::isMaterialKey($objectKey)) {
-            throw new InvalidArgumentException('Material object key is invalid.');
+        if (array_key_exists('object_key', $fields)) {
+            $objectKey = $this->text($fields, 'object_key');
+            if ($objectKey !== '' && ! S3ObjectStorage::isMaterialKey($objectKey)) {
+                throw new InvalidArgumentException('Material object key is invalid.');
+            }
+            $this->store($postId, 'derma_object_key', $objectKey);
         }
 
-        $mimeType = strtolower($this->text($fields, 'mime_type'));
-        if ($mimeType !== '' && preg_match('#^[a-z0-9.+-]+/[a-z0-9.+-]+$#', $mimeType) !== 1) {
-            throw new InvalidArgumentException('Material MIME type is invalid.');
+        if (array_key_exists('mime_type', $fields)) {
+            $mimeType = strtolower($this->text($fields, 'mime_type'));
+            if ($mimeType !== '' && preg_match('#^[a-z0-9.+-]+/[a-z0-9.+-]+$#', $mimeType) !== 1) {
+                throw new InvalidArgumentException('Material MIME type is invalid.');
+            }
+            $this->store($postId, 'derma_mime_type', $mimeType);
         }
 
-        $this->store($postId, 'derma_object_key', $objectKey);
-        $this->store($postId, 'derma_mime_type', $mimeType);
         $this->store($postId, 'derma_download_allowed', $this->checkbox($fields, 'download_allowed'));
         $this->savePublicationPeriod($postId, $fields);
     }
@@ -164,8 +190,9 @@ final class AdminFields
 
     private function renderMaterialFields(int $postId): void
     {
-        $this->textInput($postId, 'object_key', 'MinIO object key', 'derma_object_key');
-        $this->textInput($postId, 'mime_type', 'MIME type', 'derma_mime_type');
+        echo '<p><label>Material file <input type="file" name="derma_vault_material_file" '
+            . 'accept="application/pdf,image/jpeg,image/png"></label><br>'
+            . '<span class="description">PDF, JPEG, or PNG; maximum 10 MB.</span></p>';
         $checked = get_post_meta($postId, 'derma_download_allowed', true) === '1' ? ' checked' : '';
         echo '<p><label><input type="checkbox" name="derma_vault[download_allowed]" value="1"' . $checked
             . '> Downloads allowed</label></p>';
@@ -234,6 +261,21 @@ final class AdminFields
         }
 
         update_post_meta($postId, $key, $value);
+    }
+
+    private function saveMaterialUpload(int $postId): void
+    {
+        $file = isset($_FILES['derma_vault_material_file']) && is_array($_FILES['derma_vault_material_file'])
+            ? $_FILES['derma_vault_material_file']
+            : [];
+        $upload = $this->materialUpload ?? new AdminMaterialUpload(S3ObjectStorage::fromEnvironment());
+        $uploaded = $upload->upload($file);
+        if ($uploaded === null) {
+            return;
+        }
+
+        $this->store($postId, 'derma_object_key', $uploaded['object_key']);
+        $this->store($postId, 'derma_mime_type', $uploaded['mime_type']);
     }
 
     private function authorize(int $postId, string $nonce): void

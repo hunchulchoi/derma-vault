@@ -36,7 +36,7 @@ final class RegistrationSubmissionHandler
     {
         $nonce = isset($_POST['_wpnonce']) ? (string) $_POST['_wpnonce'] : '';
         if (wp_verify_nonce($nonce, self::NONCE_ACTION) === false) {
-            $this->redirect('/register/?error=registration');
+            $this->redirect('/register/?dv_error=registration');
         }
 
         $input = is_array($_POST) ? $_POST : [];
@@ -45,7 +45,7 @@ final class RegistrationSubmissionHandler
         try {
             $this->submit($input, $file);
         } catch (Throwable) {
-            $this->redirect('/register/?error=registration');
+            $this->redirect('/register/?dv_error=registration');
         }
 
         $this->redirect('/pending/?registered=1');

@@ -293,7 +293,8 @@ function is_user_logged_in(): bool
 
 function wp_verify_nonce(string $nonce, string $action): int|false
 {
-    return in_array($action, ['derma-vault-member-action', 'derma-vault-content-save', 'wp_rest', 'dv_register'], true)
+    return (in_array($action, ['derma-vault-member-action', 'derma-vault-content-save', 'wp_rest', 'dv_register'], true)
+        || str_starts_with($action, 'derma-vault-evidence-view-'))
         && $GLOBALS['derma_vault_test_nonce_valid'] ? 1 : false;
 }
 

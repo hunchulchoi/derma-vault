@@ -26,6 +26,12 @@
 - Admin field saves ignore autosaves and requests without the plugin form
   payload. Validation failures are surfaced as an admin settings error rather
   than aborting the post-save request.
+- Material editors now use a multipart file field instead of raw MinIO keys.
+  PDF, JPEG, and PNG files up to 10 MiB are stored under generated private
+  material keys. Failed replacements retain the existing object key.
+- Reviewer evidence access requires `manage_options` plus a member-specific
+  nonce, records an access audit row before signing, and redirects with
+  no-cache headers to a 120-second private URL.
 
 ## Protected material response wiring
 
@@ -52,5 +58,7 @@
   for the runtime files changed by this task.
 - Audit/migration/registration follow-up verification passed: 23 tests, 54
   assertions, plus PHPCS for the changed production files.
+- Material upload and reviewer evidence follow-up verification passed: 21
+  tests, 59 assertions, plus PHPCS for the changed production files.
 - A later full-suite run was blocked by a concurrent `LoginRateLimiterTest`
   failure outside this runtime scope; it did not run the global lint phase.
