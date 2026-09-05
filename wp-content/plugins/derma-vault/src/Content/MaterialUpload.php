@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DermaVault\Content;
 
 use DermaVault\Storage\ObjectStorage;
+use DermaVault\Storage\S3ObjectStorage;
 
 final class MaterialUpload
 {
@@ -24,7 +25,7 @@ final class MaterialUpload
         }
 
         $key = (string) get_post_meta($postId, 'derma_object_key', true);
-        if (preg_match('/^materials\/[a-f0-9-]{36}$/i', $key) !== 1) {
+        if (! S3ObjectStorage::isMaterialKey($key)) {
             return;
         }
 

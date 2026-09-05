@@ -81,7 +81,7 @@ final class RelevanssiIntegration
         $now = new DateTimeImmutable('now');
 
         return array_values(array_filter($posts, function (object $post) use ($isApproved, $now): bool {
-            if (! in_array(get_post_type((int) ($post->ID ?? 0)), ['dv_video', 'dv_material', 'dv_notice'], true)) {
+            if (! in_array(get_post_type((int) ($post->ID ?? 0)), ContentTypes::PROTECTED_TYPES, true)) {
                 return true;
             }
 

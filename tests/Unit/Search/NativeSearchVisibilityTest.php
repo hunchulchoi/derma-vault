@@ -19,9 +19,11 @@ final class NativeSearchVisibilityTest extends TestCase
             32 => ['post_type' => 'post'],
             33 => ['post_type' => 'dv_notice'],
             34 => ['post_type' => 'dv_material'],
+            35 => ['post_type' => 'dv_seminar'],
         ];
         update_post_meta(33, 'derma_visible_from', gmdate('Y-m-d H:i:s', time() + 3600));
         update_post_meta(34, 'derma_visible_until', gmdate('Y-m-d H:i:s'));
+        update_post_meta(35, 'derma_visible_from', gmdate('Y-m-d H:i:s', time() + 3600));
     }
 
     public function testNativeSearchRemovesProtectedResultsForPendingMember(): void
@@ -58,6 +60,7 @@ final class NativeSearchVisibilityTest extends TestCase
             (object) ['ID' => 32, 'post_status' => 'publish'],
             (object) ['ID' => 33, 'post_status' => 'publish'],
             (object) ['ID' => 34, 'post_status' => 'publish'],
+            (object) ['ID' => 35, 'post_status' => 'publish'],
         ];
     }
 

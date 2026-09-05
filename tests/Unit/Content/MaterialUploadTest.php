@@ -46,9 +46,11 @@ final class MaterialUploadTest extends TestCase
         $GLOBALS['derma_vault_test_posts'][43] = ['post_type' => 'post'];
         update_post_meta(43, 'derma_object_key', 'materials/00000000-0000-4000-8000-000000000003');
         $this->material(44, 'evidence/00000000-0000-4000-8000-000000000004');
+        $this->material(45, 'materials/------------------------------------');
 
         derma_vault_test_do_action('before_delete_post', 43);
         derma_vault_test_do_action('before_delete_post', 44);
+        derma_vault_test_do_action('before_delete_post', 45);
 
         self::assertSame([], $this->storage->deletedKeys);
     }
