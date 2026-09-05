@@ -95,6 +95,16 @@ final class ContentAdminTest extends TestCase
         self::assertSame('1', get_post_meta(23, 'derma_download_allowed', true));
     }
 
+    public function testRejectsUuidV1MaterialObjectKey(): void
+    {
+        $this->createPost(26, 'dv_material');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->fields->save(26, 'valid-nonce', [
+            'object_key' => 'materials/00000000-0000-1000-8000-000000000001',
+        ]);
+    }
+
     public function testSearchAddsKoreanRelevantMetadataAndExcludesUnapprovedMembers(): void
     {
         $this->createPost(24, 'dv_material');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DermaVault\Content;
 
 use DateTimeImmutable;
+use DermaVault\Storage\S3ObjectStorage;
 use InvalidArgumentException;
 
 final class AdminFields
@@ -104,11 +105,7 @@ final class AdminFields
     private function saveMaterial(int $postId, array $fields): void
     {
         $objectKey = $this->text($fields, 'object_key');
-        $isValidObjectKey = preg_match(
-            '/^materials\/[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i',
-            $objectKey,
-        ) === 1;
-        if ($objectKey !== '' && ! $isValidObjectKey) {
+        if ($objectKey !== '' && ! S3ObjectStorage::isMaterialKey($objectKey)) {
             throw new InvalidArgumentException('Material object key is invalid.');
         }
 
