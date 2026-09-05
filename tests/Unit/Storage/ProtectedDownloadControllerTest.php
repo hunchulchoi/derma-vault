@@ -83,11 +83,31 @@ namespace DermaVault\Tests\Unit\Storage {
         public function testDoesNotSignUnavailableMaterial(): void
         {
             $controller = $this->controllerFor(true, ['object_key' => self::materialKey(), 'is_published' => false]);
-
-            $response = $controller->view(15, 9);
-
-            self::assertSame(404, $response->get_status());
+            self::assertSame(404, $controller->view(15, 9)->get_status());
             self::assertSame(0, $this->storage->temporaryUrlCalls);
+        }
+
+        public function testViewerPayloadIncludesPolicyAndAuthenticatedWatermark(): void
+        {
+            $controller = new ProtectedDownloadController(
+                $this->storage,
+                new AccessPolicy(static fn (int $id): string => 'approved'),
+                static fn (int $id): array => [
+                    'object_key' => self::materialKey(),
+                    'is_published' => true,
+                    'mime_type' => 'application/pdf',
+                    'download_allowed' => false,
+                ],
+                null,
+                static fn (int $id): array => ['name' => '테스트 회원', 'hospital' => '테스트 의원'],
+            );
+            $before = time();
+            $data = $controller->view(15, 9)->get_data();
+            self::assertSame('application/pdf', $data['mimeType']);
+            self::assertFalse($data['downloadAllowed']);
+            self::assertSame('테스트 회원', $data['watermark']['name']);
+            self::assertGreaterThanOrEqual($before + 120, $data['expiresAt']);
+            self::assertLessThanOrEqual(time() + 120, $data['expiresAt']);
         }
 
         public function testAuditWritePrecedesSigning(): void

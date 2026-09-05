@@ -21,6 +21,7 @@ final class ProtectedDownloadController
         private readonly AccessPolicy $accessPolicy,
         private readonly Closure $materialForId,
         private readonly ?Closure $auditView = null,
+        private readonly ?Closure $identityForUser = null,
     ) {
     }
 
@@ -69,10 +70,21 @@ final class ProtectedDownloadController
             return $this->response(['code' => 'material_unavailable'], 503);
         }
 
-        return $this->response(['url' => (string) $url], 200);
+        $identity = $this->identityForUser !== null ? ($this->identityForUser)($userId) : [];
+        return $this->response([
+            'url' => (string) $url,
+            'mimeType' => (string) ($material['mime_type'] ?? 'application/pdf'),
+            'downloadAllowed' => ($material['download_allowed'] ?? false) === true,
+            'expiresAt' => time() + self::URL_TTL_SECONDS,
+            'watermark' => [
+                'name' => (string) ($identity['name'] ?? ''),
+                'hospital' => (string) ($identity['hospital'] ?? ''),
+                'viewedAt' => gmdate('c'),
+            ],
+        ], 200);
     }
 
-    /** @param array<string, string> $data */
+    /** @param array<string, mixed> $data */
     private function response(array $data, int $status): \WP_REST_Response
     {
         return new \WP_REST_Response($data, $status);
