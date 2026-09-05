@@ -10,6 +10,7 @@ use InvalidArgumentException;
 final class AdminFields
 {
     public const NONCE_ACTION = 'derma-vault-content-save';
+    private bool $isSaving = false;
 
     public function register(): void
     {
@@ -53,15 +54,24 @@ final class AdminFields
 
     public function savePost(int $postId): void
     {
-        $fields = isset($_POST['derma_vault']) && is_array($_POST['derma_vault']) ? $_POST['derma_vault'] : [];
-        $nonce = isset($_POST['_derma_vault_nonce']) ? (string) $_POST['_derma_vault_nonce'] : '';
-        $this->save($postId, $nonce, $fields);
+        if (! in_array(get_post_type($postId), ContentTypes::PROTECTED_TYPES, true) || $this->isSaving) {
+            return;
+        }
+
+        $this->isSaving = true;
+        try {
+            $fields = isset($_POST['derma_vault']) && is_array($_POST['derma_vault']) ? $_POST['derma_vault'] : [];
+            $nonce = isset($_POST['_derma_vault_nonce']) ? (string) $_POST['_derma_vault_nonce'] : '';
+            $this->save($postId, $nonce, $fields);
+        } finally {
+            $this->isSaving = false;
+        }
     }
 
     /** @param array<string, mixed> $fields */
     public function save(int $postId, string $nonce, array $fields): void
     {
-        if (wp_is_post_revision($postId)) {
+        if (! in_array(get_post_type($postId), ContentTypes::PROTECTED_TYPES, true) || wp_is_post_revision($postId)) {
             return;
         }
 

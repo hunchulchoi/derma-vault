@@ -69,6 +69,16 @@ final class ContentAdminTest extends TestCase
         self::assertSame('', get_post_meta(22, 'derma_is_important', true));
     }
 
+    public function testNonDermaVaultPostSaveIsANoOp(): void
+    {
+        $this->createPost(25, 'post');
+        $GLOBALS['derma_vault_test_can_manage_options'] = false;
+
+        $this->fields->savePost(25);
+
+        self::assertSame([], $GLOBALS['derma_vault_test_post_meta']);
+    }
+
     public function testStoresMaterialControlsForAuthorizedEditor(): void
     {
         $this->createPost(23, 'dv_material');

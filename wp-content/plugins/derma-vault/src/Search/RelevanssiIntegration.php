@@ -22,6 +22,7 @@ final class RelevanssiIntegration
         add_filter('relevanssi_content_to_index', [$this, 'addProtectedMetadata'], 10, 2);
         add_filter('relevanssi_hits_filter', [$this, 'filterHits']);
         add_filter('relevanssi_where', [$this, 'limitToPublishedContent']);
+        add_filter('the_posts', [$this, 'filterNativeResults'], 10, 2);
     }
 
     public function addProtectedMetadata(string $content, int $postId): string
@@ -66,6 +67,26 @@ final class RelevanssiIntegration
             . " AND relevanssi.doc IN (SELECT ID FROM {$posts} WHERE post_status = 'publish')"
             . $this->periodExclusion($postMeta, 'visible_from', '>', 'derma_visible_from')
             . $this->periodExclusion($postMeta, 'visible_until', '<=', 'derma_visible_until');
+    }
+
+    /** @param list<object> $posts @return list<object> */
+    public function filterNativeResults(array $posts, object $query): array
+    {
+        if (function_exists('relevanssi_do_query') || ! $query->is_search() || ! $query->is_main_query()) {
+            return $posts;
+        }
+
+        $userId = get_current_user_id();
+        $isApproved = $this->accessPolicy->canViewProtectedContent($userId);
+        $now = new DateTimeImmutable('now');
+
+        return array_values(array_filter($posts, function (object $post) use ($isApproved, $now): bool {
+            if (! in_array(get_post_type((int) ($post->ID ?? 0)), ['dv_video', 'dv_material', 'dv_notice'], true)) {
+                return true;
+            }
+
+            return $isApproved && $this->isVisibleResult($post, $now);
+        }));
     }
 
     private function periodExclusion(string $postMeta, string $alias, string $operator, string $metaKey): string

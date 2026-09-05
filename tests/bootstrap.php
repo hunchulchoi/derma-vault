@@ -92,6 +92,7 @@ $GLOBALS['derma_vault_test_post_meta'] = [];
 $GLOBALS['derma_vault_test_posts'] = [];
 $GLOBALS['derma_vault_test_filters'] = [];
 $GLOBALS['derma_vault_test_terms'] = [];
+$GLOBALS['derma_vault_test_actions'] = [];
 $GLOBALS['wpdb'] = new DermaVaultTestWpdb();
 
 function derma_vault_test_reset(): void
@@ -113,6 +114,7 @@ function derma_vault_test_reset(): void
     $GLOBALS['derma_vault_test_posts'] = [];
     $GLOBALS['derma_vault_test_filters'] = [];
     $GLOBALS['derma_vault_test_terms'] = [];
+    $GLOBALS['derma_vault_test_actions'] = [];
 }
 
 function register_rest_route(string $namespace, string $route, array $args): bool
@@ -124,9 +126,24 @@ function register_rest_route(string $namespace, string $route, array $args): boo
 
 function add_action(string $hook, callable $callback): void
 {
+    $GLOBALS['derma_vault_test_actions'][$hook][] = $callback;
     if ($hook === 'rest_api_init') {
         $callback();
     }
+}
+
+function derma_vault_test_do_action(string $hook, mixed ...$arguments): void
+{
+    foreach ($GLOBALS['derma_vault_test_actions'][$hook] ?? [] as $callback) {
+        $callback(...$arguments);
+    }
+}
+
+function wp_trash_post(int $postId): int
+{
+    derma_vault_test_do_action('wp_trash_post', $postId);
+
+    return $postId;
 }
 
 function add_filter(string $hook, callable $callback): void
