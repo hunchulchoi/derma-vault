@@ -34,20 +34,27 @@ chmod +x "$stage/bin/"*
 age-keygen -o "$stage/key" 2> "$stage/key-info"
 export BACKUP_ENCRYPTION_RECIPIENT="$(age-keygen -y "$stage/key")"
 export BACKUP_IDENTITY_FILE="$stage/key"
-export DB_HOST=database.internal DB_PORT=3306 DB_NAME=derma_vault DB_USER=test DB_PASSWORD=synthetic
+export DB_HOST=database.internal DB_PORT=3306 DB_NAME=derma-vault DB_USER=test DB_PASSWORD=synthetic
 export S3_ENDPOINT=https://s3.internal S3_BUCKET=derma-vault S3_REGION=us-east-1 S3_ACCESS_KEY_ID=test S3_SECRET_ACCESS_KEY=synthetic
 for suffix in commentmeta comments links options postmeta posts term_relationships term_taxonomy termmeta terms usermeta users derma_vault_audit_log relevanssi relevanssi_log relevanssi_stopwords; do echo "dv_$suffix"; done | sort > "$stage/tables"
 printf '<?php\n' > "$stage/wp-config.php"
 for key in AUTH_KEY SECURE_AUTH_KEY LOGGED_IN_KEY NONCE_KEY AUTH_SALT SECURE_AUTH_SALT LOGGED_IN_SALT NONCE_SALT; do printf "define('%s', 'synthetic');\n" "$key" >> "$stage/wp-config.php"; done
 chmod 600 "$stage/wp-config.php"
-scope="database=database.internal:3306/derma_vault;table-prefix=dv_;tables=$(paste -sd, "$stage/tables");bucket=https://s3.internal/derma-vault;prefixes=materials/,evidence/"
+scope="database=database.internal:3306/derma-vault;table-prefix=dv_;tables=$(paste -sd, "$stage/tables");bucket=https://s3.internal/derma-vault;prefixes=materials/,evidence/"
 export PATH="$stage/bin:$PATH" TMPDIR="$stage"
+for invalid_database in '-options' 'derma/vault' 'derma;vault' "$(printf 'x%.0s' {1..65})"; do
+  if DB_NAME="$invalid_database" bash "$root/bin/backup.sh" --env-file /dev/null --output-dir "$stage/rejected" --table-prefix dv_ --tables-file "$stage/tables" --runtime-config "$stage/wp-config.php" --confirm-scope "$scope" --dry-run > "$stage/invalid-name-error" 2>&1; then
+    echo 'FAIL: accepted unsafe or overlong database name'; exit 1
+  fi
+  grep -q 'invalid database name' "$stage/invalid-name-error"
+done
 bash "$root/bin/backup.sh" --env-file /dev/null --output-dir "$stage/backup" --table-prefix dv_ --tables-file "$stage/tables" --runtime-config "$stage/wp-config.php" --confirm-scope "$scope" --dry-run
 test ! -e "$stage/backup"
 test ! -e "$stage/dump-args"
 bash "$root/bin/backup.sh" --env-file /dev/null --output-dir "$stage/backup" --table-prefix dv_ --tables-file "$stage/tables" --runtime-config "$stage/wp-config.php" --confirm-scope "$scope"
 if grep -Eq -- '--routines|--events|dv_e2e' "$stage/dump-args"; then echo 'FAIL: dump escaped exact instance scope'; exit 1; fi
 for table in dv_posts dv_derma_vault_audit_log dv_relevanssi; do grep -qx "$table" "$stage/dump-args"; done
+grep -qx 'derma-vault' "$stage/dump-args"
 bash "$root/bin/verify-backup.sh" --backup-dir "$stage/backup" --identity-file "$stage/key" --confirm-scope "$scope"
 if bash "$root/bin/verify-backup.sh" --backup-dir "$stage/backup" --identity-file "$stage/key" --confirm-scope wrong > /dev/null 2>&1; then echo 'FAIL: accepted wrong encrypted scope'; exit 1; fi
 cp -a "$stage/backup" "$stage/corrupt"

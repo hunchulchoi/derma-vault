@@ -28,7 +28,7 @@ set +a
 for variable in DB_NAME DB_HOST DB_PORT DB_USER DB_PASSWORD S3_ENDPOINT S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_REGION BACKUP_ENCRYPTION_RECIPIENT; do
   [ -n "${!variable:-}" ] || fail "required variable: $variable"
 done
-[[ "$DB_NAME" =~ ^[A-Za-z0-9_]+$ ]] || fail 'invalid database name'
+[[ "$DB_NAME" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$ ]] || fail 'invalid database name'
 [[ "$DB_PORT" =~ ^[0-9]+$ ]] || fail 'invalid database port'
 [[ "$S3_BUCKET" =~ ^[a-z0-9][a-z0-9.-]+[a-z0-9]$ ]] || fail 'invalid bucket'
 [ -f "$runtime_config" ] && [ ! -L "$runtime_config" ] && [ -r "$runtime_config" ] || fail 'runtime config must be an explicit readable regular file'
