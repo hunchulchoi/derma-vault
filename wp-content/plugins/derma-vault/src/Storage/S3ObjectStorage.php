@@ -56,6 +56,34 @@ final class S3ObjectStorage implements ObjectStorage
         ]);
     }
 
+    public static function assertTrustedRedirect(string $url): void
+    {
+        $endpoint = self::environment('S3_ENDPOINT', 'AWS_ENDPOINT_URL_S3', 'AWS_ENDPOINT');
+        $trusted = $endpoint === null ? false : parse_url($endpoint);
+        $target = parse_url($url);
+        foreach ([$trusted, $target] as $parts) {
+            if (
+                ! is_array($parts)
+                || ! isset($parts['host'], $parts['scheme'])
+                || ! in_array(strtolower($parts['scheme']), ['https', 'http'], true)
+                || isset($parts['user']) || isset($parts['pass'])
+            ) {
+                throw new InvalidArgumentException('Invalid evidence redirect origin.');
+            }
+        }
+
+        $port = static fn (array $parts): int => $parts['port']
+            ?? (strtolower($parts['scheme']) === 'https' ? 443 : 80);
+        if (
+            strtolower($target['host']) !== strtolower($trusted['host'])
+            || strtolower($target['scheme']) !== strtolower($trusted['scheme'])
+            || $port($target) !== $port($trusted)
+            || preg_match('/[\x00-\x20\x7f\\\\]/', $url) === 1
+        ) {
+            throw new InvalidArgumentException('Untrusted evidence redirect origin.');
+        }
+    }
+
     public function temporaryUrl(string $key, int $ttlSeconds): UriInterface
     {
         $this->assertPrivateKey($key);

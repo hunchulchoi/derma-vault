@@ -52,6 +52,7 @@ services:
       - ./wp-content:/var/www/html/wp-content
       - ./vendor:/var/www/html/vendor:ro
       - ./docker/apache/derma-hardening.conf:/etc/apache2/conf-enabled/derma-hardening.conf:ro
+      - ./docker/php/derma-uploads.ini:/usr/local/etc/php/conf.d/derma-uploads.ini:ro
 
   wp-cli:
     image: wordpress:cli-php8.3
@@ -87,6 +88,7 @@ services:
       - wordpress_core:/var/www/html
       - ./wp-content:/var/www/html/wp-content
       - ./vendor:/var/www/html/vendor:ro
+      - ./docker/php/derma-uploads.ini:/usr/local/etc/php/conf.d/derma-uploads.ini:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     entrypoint: wp
@@ -111,6 +113,7 @@ services:
       - ./vendor:/var/www/html/vendor:ro
       - ./scripts:/opt/derma-scripts:ro
       - ./docker/apache/derma-hardening.conf:/etc/apache2/conf-enabled/derma-hardening.conf:ro
+      - ./docker/php/derma-uploads.ini:/usr/local/etc/php/conf.d/derma-uploads.ini:ro
 
 volumes:
   e2e_core:

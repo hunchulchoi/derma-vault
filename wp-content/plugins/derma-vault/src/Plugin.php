@@ -30,6 +30,12 @@ final class Plugin
         (new \DermaVault\Security\SecurityFeatures())->register();
         (new \DermaVault\Audit\AdminAuditPage())->register();
         add_action('rest_api_init', [self::class, 'registerRoutes']);
+        add_filter('oembed_response_data', static function (array $data, object $post): array|false {
+            return in_array($post->post_type, ContentTypes::PROTECTED_TYPES, true) ? false : $data;
+        }, 10, 2);
+        add_filter('wp_sitemaps_post_types', static function (array $types): array {
+            return array_diff_key($types, array_flip(ContentTypes::PROTECTED_TYPES));
+        });
         add_action('init', static function (): void {
             (new ContentTypes())->register();
         });

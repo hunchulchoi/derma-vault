@@ -13,6 +13,11 @@ database, MinIO/S3 bucket, and credentials from the environment owner before
 starting. Do not use a production database, bucket, or `.env` file for local
 work.
 
+`WP_DB_HOST` is the database address resolved inside the WordPress containers;
+`DB_HOST` is the address used by host-side backup tools. Configure both for
+their respective networks. `MARIADB_NETWORK` and `TRAEFIK_NETWORK` select the
+existing external networks (defaults: `mariadb_default`, `traefik_default`).
+
 ```sh
 git clone ssh://git@forgejo.dgst.me:2222/choihunchul/derma-vault.git derma-vault
 cd derma-vault
@@ -34,8 +39,14 @@ For a new non-production site, use an approved local URL and a newly chosen
 administrator password; do not re-run this on an installed site.
 
 ```sh
-docker compose run --rm wp-cli core is-installed || \
-  docker compose run --rm wp-cli core install \
+docker compose run --rm wp-cli core is-installed
+```
+
+If this fails, inspect the connection/configuration error first. Only after
+confirming that the intended database is new and empty, install WordPress:
+
+```sh
+docker compose run --rm wp-cli core install \
     --url=http://localhost:18080 \
     --title='Derma Vault local' \
     --admin_user=local-derma-admin \
@@ -87,7 +98,11 @@ documented in [tests/E2E/README.md](tests/E2E/README.md).
 - `wp-content/themes/derma-vault/` — member-facing UI and guarded routes.
 - `docs/` — requirements, screen map, schema, deployment, operations, and backup/restore runbooks.
 - `tests/` — PHP tests, browser E2E fixtures, and this repository's smoke checks.
-- `bin/` — encrypted, explicitly confirmed backup and restore commands.
+- `bin/` — scoped encrypted backups and offline artifact verification. Live restore is disabled.
+
+Recovery is a release blocker: `bin/restore.sh` always refuses before any data
+operation. A verified backup is not proof of data restoration or application
+recovery; see [the recovery runbook](docs/backup-restore.md).
 
 Secrets, runtime administrator credentials, backups, and test artifacts are
 not source-controlled and must never be pasted into tickets, logs, or commits.

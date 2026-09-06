@@ -100,12 +100,14 @@ final class AdminMemberPage
 
         try {
             $url = $this->evidenceUrl($memberId, $nonce);
+            S3ObjectStorage::assertTrustedRedirect($url);
         } catch (\Throwable) {
             wp_die('Unable to view registration evidence.');
         }
 
         nocache_headers();
-        wp_safe_redirect($url);
+        // Only the server-generated URL with the configured S3 origin reaches here.
+        wp_redirect($url);
         exit;
     }
 
