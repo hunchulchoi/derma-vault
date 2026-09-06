@@ -144,7 +144,7 @@ final class ContentAdminTest extends TestCase
             new PublicationPolicy(),
         );
 
-        $indexed = $search->addProtectedMetadata('제목 본문', 24);
+        $indexed = $search->addProtectedMetadata('제목 본문', (object) ['ID' => 24]);
         $hits = $search->filterHits([[ (object) ['ID' => 24, 'post_status' => 'publish'] ]]);
 
         self::assertSame('제목 본문 김의사 리쥬란 시술 가이드', $indexed);

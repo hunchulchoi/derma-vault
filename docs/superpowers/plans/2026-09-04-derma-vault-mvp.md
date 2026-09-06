@@ -239,11 +239,12 @@ git commit -m "feat: protect MinIO materials with signed URLs"
 - Create: `wp-content/plugins/derma-vault/src/Content/PublicationPolicy.php`
 - Create: `wp-content/plugins/derma-vault/src/Content/AdminFields.php`
 - Create: `wp-content/plugins/derma-vault/src/Content/MaterialUpload.php`
+- Create: `wp-content/plugins/derma-vault/src/Search/RelevanssiIntegration.php`
 - Create: `tests/Unit/Content/PublicationPolicyTest.php`
 - Create: `tests/Integration/ContentAdminTest.php`
 
 **Interfaces:**
-- Produces post types `dv_video`, `dv_material`, `dv_seminar`, `dv_notice`
+- Produces post types `dv_video`, `dv_material`, `dv_seminar`, `dv_notice` and Relevanssi search integration for member-visible content
 - Produces taxonomies `dv_video_category`, `dv_material_product`, `dv_material_type`
 - Produces `PublicationPolicy::isVisible(DateTimeImmutable $now, ?DateTimeImmutable $from, ?DateTimeImmutable $until): bool`
 
@@ -265,7 +266,7 @@ Expected: FAIL because policy is missing.
 
 - [ ] **Step 3: 콘텐츠 타입과 안전한 관리자 필드를 구현한다**
 
-영상에는 Vimeo ID, 발표자, 재생시간, 게시 기간을 둔다. 자료에는 MinIO object key, MIME type, 게시 기간, `download_allowed`를 둔다. 세미나에는 시작/종료, 장소, 외부 HTTPS 등록 URL을 둔다. 공지에는 중요 고정 여부를 둔다. 모든 저장 handler는 capability, nonce, sanitize, URL scheme을 검증하고 자료 삭제는 WordPress 휴지통과 MinIO 영구 삭제를 분리한다.
+영상에는 Vimeo ID, 발표자, 재생시간, 게시 기간을 둔다. 자료에는 MinIO object key, MIME type, 게시 기간, `download_allowed`를 둔다. 세미나에는 시작/종료, 장소, 외부 HTTPS 등록 URL을 둔다. 공지에는 중요 고정 여부를 둔다. Relevanssi는 영상·자료·공지의 제목, 본문, 발표자·제품·유형 메타데이터를 색인하고 승인 상태 및 게시 기간 밖의 보호 콘텐츠를 결과에서 제외한다. 모든 저장 handler는 capability, nonce, sanitize, URL scheme을 검증하고 자료 삭제는 WordPress 휴지통과 MinIO 영구 삭제를 분리한다.
 
 - [ ] **Step 4: 콘텐츠 및 관리자 권한 테스트를 실행한다**
 

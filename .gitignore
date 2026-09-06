@@ -16,3 +16,7 @@
 /wp-content/index.php
 /wp-content/themes/twenty*/
 /wp-content/themes/index.php
+/.playwright-cli/
+/test-results/
+/wp-content/plugins/relevanssi/
+/wp-content/plugins/two-factor/

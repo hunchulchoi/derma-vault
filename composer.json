@@ -2,6 +2,9 @@
   "name": "derma-vault/wordpress-membership",
   "description": "Derma Vault WordPress membership MVP",
   "type": "project",
+  "config": {
+    "platform": { "php": "8.3.13" }
+  },
   "autoload": {
     "psr-4": {
       "DermaVault\\": "wp-content/plugins/derma-vault/src/"

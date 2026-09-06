@@ -1,6 +1,6 @@
 services:
   wordpress:
-    image: wordpress:6.6-php8.3-apache
+    image: wordpress:7.1-php8.3-apache
     ports:
       - "127.0.0.1:${WP_PORT:-18080}:80"
     networks:
@@ -27,7 +27,7 @@ services:
         define('WP_SITEURL', getenv('WP_URL'));
       WP_URL: "${WP_URL:-http://localhost:8080}"
       WP_TITLE: "${WP_TITLE:-Derma Vault}"
-      S3_ENDPOINT: "${S3_ENDPOINT}"
+      S3_ENDPOINT: "${S3_BROWSER_ENDPOINT:-https://s3.devfor.link}"
       S3_PUBLIC_URL: "${S3_PUBLIC_URL}"
       S3_BUCKET: "${S3_BUCKET}"
       S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID}"
@@ -66,7 +66,7 @@ services:
       WORDPRESS_DB_NAME: "${DB_NAME}"
       WORDPRESS_DB_USER: "${DB_USER}"
       WORDPRESS_DB_PASSWORD: "${DB_PASSWORD}"
-      S3_ENDPOINT: "${S3_ENDPOINT}"
+      S3_ENDPOINT: "${S3_BROWSER_ENDPOINT:-https://s3.devfor.link}"
       S3_PUBLIC_URL: "${S3_PUBLIC_URL}"
       S3_BUCKET: "${S3_BUCKET}"
       S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID}"
@@ -91,7 +91,29 @@ services:
       - "host.docker.internal:host-gateway"
     entrypoint: wp
 
+  e2e:
+    image: wordpress:7.1-php8.3-apache
+    profiles: [e2e]
+    ports:
+      - "127.0.0.1:18081:80"
+    networks:
+      - mariadb
+    environment:
+      <<: *wordpress-environment
+      WORDPRESS_TABLE_PREFIX: dv_e2e_20260905_
+      WP_URL: http://127.0.0.1:18081
+      WORDPRESS_DEBUG: '0'
+    labels:
+      - traefik.enable=false
+    volumes:
+      - e2e_core:/var/www/html
+      - ./wp-content:/var/www/html/wp-content
+      - ./vendor:/var/www/html/vendor:ro
+      - ./scripts:/opt/derma-scripts:ro
+      - ./docker/apache/derma-hardening.conf:/etc/apache2/conf-enabled/derma-hardening.conf:ro
+
 volumes:
+  e2e_core:
   wordpress_core:
 
 networks:

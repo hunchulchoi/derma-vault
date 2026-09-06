@@ -25,8 +25,9 @@ final class RelevanssiIntegration
         add_filter('the_posts', [$this, 'filterNativeResults'], 10, 2);
     }
 
-    public function addProtectedMetadata(string $content, int $postId): string
+    public function addProtectedMetadata(string $content, object $post): string
     {
+        $postId = (int) ($post->ID ?? 0);
         if (! in_array(get_post_type($postId), ['dv_video', 'dv_material', 'dv_notice'], true)) {
             return $content;
         }

@@ -20,7 +20,7 @@ final class PluginMigrationTest extends TestCase
         Plugin::boot();
         Plugin::boot();
 
-        self::assertSame('2', get_option('derma_vault_audit_schema_version'));
+        self::assertSame('3', get_option('derma_vault_audit_schema_version'));
         self::assertCount(1, $GLOBALS['derma_vault_test_dbdelta_sql']);
         self::assertStringContainsString('event_type', $GLOBALS['derma_vault_test_dbdelta_sql'][0]);
     }

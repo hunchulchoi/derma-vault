@@ -27,6 +27,8 @@ final class Plugin
     public static function boot(): void
     {
         (new Migrations())->upgradeIfNeeded();
+        (new \DermaVault\Security\SecurityFeatures())->register();
+        (new \DermaVault\Audit\AdminAuditPage())->register();
         add_action('rest_api_init', [self::class, 'registerRoutes']);
         add_action('init', static function (): void {
             (new ContentTypes())->register();

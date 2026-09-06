@@ -32,6 +32,13 @@ final class MinioStorageTest extends TestCase
             self::assertSame('120', $parameters['X-Amz-Expires'] ?? null);
             self::assertSame(200, $response->getStatusCode());
             self::assertSame($contents, (string) $response->getBody());
+            // Remove all signature parameters; an anonymous reader must be rejected.
+            $anonymous = (new Client())->get((string) $url->withQuery(''), [
+                'http_errors' => false,
+                'allow_redirects' => false,
+                'timeout' => 15,
+            ]);
+            self::assertContains($anonymous->getStatusCode(), [401, 403], 'Anonymous object access must be denied.');
         } finally {
             if ($uploaded) {
                 $storage->delete($key);
