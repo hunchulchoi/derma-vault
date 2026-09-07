@@ -25,6 +25,19 @@ test('home brand artwork stays decorative and leaves the primary action usable',
   await expect(page.locator('.intro-copy .button')).toBeVisible();
 });
 
+test('public home brings membership guidance into a compact reading flow', async ({ page }) => {
+  for (const viewport of [
+    { width: 1440, height: 900, guideTopLimit: 800 },
+    { width: 390, height: 844, guideTopLimit: 950 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto(base);
+    await page.evaluate(() => document.fonts.ready);
+    const guideTop = await page.locator('.public-guide').evaluate((element) => element.getBoundingClientRect().top);
+    expect(guideTop).toBeLessThan(viewport.guideTopLimit);
+  }
+});
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`public interface at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
