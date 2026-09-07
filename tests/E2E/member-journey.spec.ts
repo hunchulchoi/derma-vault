@@ -25,6 +25,8 @@ test('approved member searches and opens a webinar', async ({ page }) => {
   await page.getByLabel('이메일', { exact: true }).fill(process.env.DV_MEMBER_EMAIL!);
   await page.getByLabel('비밀번호', { exact: true }).fill(process.env.DV_MEMBER_PASSWORD!);
   await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await expect(page).toHaveURL(base + '/');
+  await expect(page.locator('input[name="redirect_to"]')).toHaveCount(0);
   await page.goto(base + '/videos/');
   await page.getByRole('searchbox', { name: '영상 검색' }).fill(process.env.DV_TEST_SEARCH || '예시');
   await page.getByRole('button', { name: '검색', exact: true }).click();

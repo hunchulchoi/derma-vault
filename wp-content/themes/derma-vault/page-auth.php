@@ -13,7 +13,7 @@ get_header();
     <h1>다시 만나 반갑습니다.</h1><p class="form-intro">가입한 이메일로 로그인해 주세요.</p>
     <?php if (dv_theme_input('dv_error') !== '') : ?><div class="form-error" role="alert"><?php if (dv_theme_input('dv_error') === 'staff') : ?>운영자 계정은 관리자 로그인 화면에서 추가 인증을 완료해 주세요. <a href="<?php echo esc_url(wp_login_url(admin_url())); ?>">관리자 로그인</a><?php else : echo dv_theme_input('dv_error') === 'expired' ? '로그인 화면이 만료되었습니다. 아래에서 다시 로그인해 주세요.' : '로그인하지 못했습니다. 이메일과 비밀번호를 확인하고 다시 시도해 주세요.'; endif; ?></div><?php endif; ?>
     <form method="post" action="<?php echo esc_url(home_url('/login/')); ?>" class="member-form">
-      <?php wp_nonce_field('dv_login'); ?><input type="hidden" name="redirect_to" value="<?php echo esc_attr(wp_validate_redirect(dv_theme_input('redirect_to'), home_url('/'))); ?>">
+      <?php $login_redirect = wp_validate_redirect(dv_theme_input('redirect_to'), home_url('/')); if ($login_redirect === '') { $login_redirect = home_url('/'); } wp_nonce_field('dv_login'); ?><input type="hidden" name="redirect_to" value="<?php echo esc_attr($login_redirect); ?>">
       <label for="email">이메일</label><input id="email" name="email" type="email" autocomplete="username" placeholder="name@clinic.co.kr" required>
       <label for="password">비밀번호</label><div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" aria-controls="password" aria-pressed="false">표시</button></div>
       <div class="form-options"><label class="checkbox-label"><input type="checkbox" name="remember" value="1">로그인 유지</label><a href="<?php echo esc_url(wp_lostpassword_url()); ?>">비밀번호 찾기</a></div>

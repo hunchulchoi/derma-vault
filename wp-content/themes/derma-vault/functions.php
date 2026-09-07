@@ -112,6 +112,7 @@ add_action('template_redirect', static function (): void {
         if (is_wp_error($user)) { wp_safe_redirect(add_query_arg('dv_error', 'login', home_url('/login/'))); exit; }
         wp_set_current_user($user->ID);
         $redirect = isset($_POST['redirect_to']) && is_string($_POST['redirect_to']) ? wp_validate_redirect(wp_unslash($_POST['redirect_to']), home_url('/')) : home_url('/');
+        if ($redirect === '') { $redirect = home_url('/'); }
         wp_safe_redirect(dv_theme_approved() ? $redirect : home_url('/pending/')); exit;
     }
     if (in_array($route, ['login', 'register', 'pending'], true) && dv_theme_approved()) { wp_safe_redirect(home_url('/')); exit; }
