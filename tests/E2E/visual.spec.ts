@@ -17,6 +17,14 @@ test('brand mark and browser icons are available', async ({ page, request }) => 
   }
 });
 
+test('home brand artwork stays decorative and leaves the primary action usable', async ({ page }) => {
+  await page.goto(base);
+  const artwork = page.locator('.intro-artwork');
+  await expect(artwork).toHaveAttribute('aria-hidden', 'true');
+  await expect(artwork).toHaveCSS('pointer-events', 'none');
+  await expect(page.locator('.intro-copy .button')).toBeVisible();
+});
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`public interface at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);

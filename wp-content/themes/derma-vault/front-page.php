@@ -1,6 +1,12 @@
 <?php defined('ABSPATH') || exit; get_header(); $approved = dv_theme_approved(); ?>
 <main id="main">
   <section class="home-intro shell">
+    <svg class="intro-artwork" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
+      <circle class="intro-orbit intro-orbit-outer" cx="320" cy="320" r="286" />
+      <circle class="intro-orbit intro-orbit-inner" cx="320" cy="320" r="228" />
+      <path class="intro-monogram" d="M205 188v264h56c96 0 146-51 146-132s-50-132-146-132h-56Z" />
+      <path class="intro-monogram" d="m355 218 65 224 66-224" />
+    </svg>
     <div class="intro-copy">
       <h1><?php if ($approved) : ?>배움이 쌓이는 곳,<br><em>당신의 아카이브.</em><?php else : ?>더 깊이 배우고,<br><em>다시 꺼내보다.</em><?php endif; ?></h1>
       <p class="intro-description"><?php if ($approved) : ?><?php echo esc_html(wp_get_current_user()->display_name); ?>님, 반갑습니다.<br>필요한 강의와 자료를 차분히 살펴보세요.<?php else : ?>의료진을 위한 강의와 제품 자료,<br>필요한 순간에 만나는 Derma Vault.<?php endif; ?></p>

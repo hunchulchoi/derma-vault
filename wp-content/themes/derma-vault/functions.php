@@ -32,7 +32,7 @@ add_filter('show_admin_bar', static fn (bool $show): bool => $show && current_us
 add_action('wp_enqueue_scripts', static function (): void {
     $uri = get_template_directory_uri();
     wp_enqueue_style('dv-tokens', $uri . '/assets/css/tokens.css', [], '1.1.0');
-    wp_enqueue_style('dv-app', $uri . '/assets/css/app.css', ['dv-tokens'], '1.1.0');
+    wp_enqueue_style('dv-app', $uri . '/assets/css/app.css', ['dv-tokens'], '1.2.0');
     wp_enqueue_script('dv-app', $uri . '/assets/js/app.js', [], '1.0.0', ['in_footer' => true, 'strategy' => 'defer']);
     wp_localize_script('dv-app', 'dermaVault', ['restUrl' => esc_url_raw(rest_url('derma-vault/v1/')), 'nonce' => wp_create_nonce('wp_rest')]);
 });
