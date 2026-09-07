@@ -16,11 +16,23 @@ add_action('after_setup_theme', static function (): void {
     add_theme_support('post-thumbnails');
     add_theme_support('html5', ['search-form', 'gallery', 'caption', 'style', 'script']);
 });
+function dv_theme_brand(): void
+{
+    $mark = get_template_directory_uri() . '/assets/brand/logo-mark.svg';
+    echo '<img class="brand-mark" src="' . esc_url($mark) . '" width="40" height="40" alt="" aria-hidden="true">';
+    echo '<span class="brand-word"><strong>derma</strong><span>vault</span><i aria-hidden="true"></i></span>';
+}
+add_action('wp_head', static function (): void {
+    $base = get_template_directory_uri() . '/assets/brand/';
+    echo '<link rel="icon" href="' . esc_url($base . 'favicon.svg') . '" type="image/svg+xml">';
+    echo '<link rel="icon" href="' . esc_url($base . 'favicon-32.png') . '" type="image/png" sizes="32x32">';
+    echo '<link rel="apple-touch-icon" href="' . esc_url($base . 'apple-touch-icon.png') . '" sizes="180x180">';
+}, 2);
 add_filter('show_admin_bar', static fn (bool $show): bool => $show && current_user_can('edit_posts'));
 add_action('wp_enqueue_scripts', static function (): void {
     $uri = get_template_directory_uri();
-    wp_enqueue_style('dv-tokens', $uri . '/assets/css/tokens.css', [], '1.0.0');
-    wp_enqueue_style('dv-app', $uri . '/assets/css/app.css', ['dv-tokens'], '1.0.0');
+    wp_enqueue_style('dv-tokens', $uri . '/assets/css/tokens.css', [], '1.1.0');
+    wp_enqueue_style('dv-app', $uri . '/assets/css/app.css', ['dv-tokens'], '1.1.0');
     wp_enqueue_script('dv-app', $uri . '/assets/js/app.js', [], '1.0.0', ['in_footer' => true, 'strategy' => 'defer']);
     wp_localize_script('dv-app', 'dermaVault', ['restUrl' => esc_url_raw(rest_url('derma-vault/v1/')), 'nonce' => wp_create_nonce('wp_rest')]);
 });

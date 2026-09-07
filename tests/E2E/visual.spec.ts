@@ -1,6 +1,22 @@
 import { test, expect } from '@playwright/test';
 
 const base = process.env.DV_BASE_URL || 'http://127.0.0.1:8080';
+
+test('brand mark and browser icons are available', async ({ page, request }) => {
+  await page.goto(base);
+  const brand = page.locator('.site-header .brand');
+  await expect(brand).toHaveAccessibleName('Derma Vault 홈');
+  await expect(brand.locator('img.brand-mark')).toBeVisible();
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', /favicon\.svg/);
+  await expect(page.locator('link[rel="icon"][sizes="32x32"]')).toHaveAttribute('href', /favicon-32\.png/);
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', /apple-touch-icon\.png/);
+
+  for (const path of ['/wp-content/themes/derma-vault/assets/brand/logo-mark.svg', '/wp-content/themes/derma-vault/assets/brand/favicon.svg', '/wp-content/themes/derma-vault/assets/brand/favicon-32.png', '/wp-content/themes/derma-vault/assets/brand/apple-touch-icon.png']) {
+    const response = await request.get(base + path);
+    expect(response.ok(), `${path} should be served`).toBe(true);
+  }
+});
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`public interface at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);

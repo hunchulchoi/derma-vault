@@ -1,6 +1,6 @@
 <?php defined('ABSPATH') || exit; ?>
 <header class="site-header"><div class="header-inner shell">
-  <a class="brand" href="<?php echo esc_url(home_url('/')); ?>" aria-label="Derma Vault 홈">derma<span>vault</span><span class="brand-dot" aria-hidden="true"></span></a>
+  <a class="brand" href="<?php echo esc_url(home_url('/')); ?>" aria-label="Derma Vault 홈"><?php dv_theme_brand(); ?></a>
   <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="메뉴 열기"><?php dv_theme_icon('menu'); ?></button>
   <nav id="site-nav" class="site-nav" aria-label="주 메뉴">
     <?php foreach (dv_theme_types() as $type => $info) : ?><a href="<?php echo esc_url(home_url('/' . $info[0] . '/')); ?>" <?php if (is_post_type_archive($type) || is_singular($type)) { echo 'aria-current="page"'; } ?>><?php echo esc_html($info[1]); ?></a><?php endforeach; ?>

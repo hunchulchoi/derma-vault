@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 356 64" role="img" aria-labelledby="title description">
+  <title id="title">Derma Vault</title>
+  <desc id="description">의료진 교육 아카이브 데모 로고</desc>
+  <circle cx="32" cy="32" r="30" fill="#175C50"/>
+  <circle cx="32" cy="32" r="24.5" fill="none" stroke="#F7F6F2" stroke-width="1.5" opacity=".42"/>
+  <path d="M20 19v26h5.5C35 45 40 39.9 40 32s-5-13-14.5-13H20Z" fill="none" stroke="#F7F6F2" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m35 22 6.5 22L48 22" fill="none" stroke="#F7F6F2" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="79" y="43" fill="#242B29" font-family="Pretendard, Arial, sans-serif" font-size="38" font-weight="650" letter-spacing="-1.5">derma</text>
+  <text x="193" y="43" fill="#242B29" font-family="Pretendard, Arial, sans-serif" font-size="38" font-weight="350" letter-spacing="-1.5">vault</text>
+  <circle cx="292" cy="42" r="3" fill="#175C50"/>
+</svg>
