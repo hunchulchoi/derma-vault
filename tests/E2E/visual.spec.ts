@@ -17,24 +17,48 @@ test('brand mark and browser icons are available', async ({ page, request }) => 
   }
 });
 
-test('home brand artwork stays decorative and leaves the primary action usable', async ({ page }) => {
+test('home photograph stays decorative and leaves the primary action usable', async ({ page }) => {
   await page.goto(base);
-  const artwork = page.locator('.intro-artwork');
-  await expect(artwork).toHaveAttribute('aria-hidden', 'true');
-  await expect(artwork).toHaveCSS('pointer-events', 'none');
+  const media = page.locator('.home-hero-media');
+  await expect(media).toHaveAttribute('aria-hidden', 'true');
+  await expect(media).toHaveCSS('pointer-events', 'none');
   await expect(page.locator('.intro-copy .button')).toBeVisible();
+});
+
+test('home and login heroes use locally served editorial photography', async ({ page, request }) => {
+  await page.goto(base);
+  const homePhoto = page.locator('.home-hero-photo');
+  await expect(homePhoto).toBeVisible();
+  await expect(homePhoto).toHaveAttribute('alt', '');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base + '/login/');
+  const loginPhoto = page.locator('.auth-hero-photo');
+  await expect(loginPhoto).toBeVisible();
+  await expect(loginPhoto).toHaveAttribute('alt', '');
+
+  for (const path of [
+    '/wp-content/themes/derma-vault/assets/images/home-seminar-hero.png',
+    '/wp-content/themes/derma-vault/assets/images/login-learning-hero.png',
+  ]) {
+    const response = await request.get(base + path);
+    expect(response.ok(), `${path} should be served`).toBe(true);
+    expect(response.headers()['content-type']).toMatch(/^image\/png/);
+  }
 });
 
 test('public home brings membership guidance into a compact reading flow', async ({ page }) => {
   for (const viewport of [
-    { width: 1440, height: 900, guideTopLimit: 800 },
-    { width: 390, height: 844, guideTopLimit: 950 },
+    { width: 1440, height: 900, guideTopLimit: 800, paddingLimit: 55 },
+    { width: 390, height: 844, guideTopLimit: 1200, paddingLimit: 28 },
   ]) {
     await page.setViewportSize(viewport);
     await page.goto(base);
     await page.evaluate(() => document.fonts.ready);
     const guideTop = await page.locator('.public-guide').evaluate((element) => element.getBoundingClientRect().top);
+    const paddingTop = await page.locator('.home-intro').evaluate((element) => Number.parseFloat(getComputedStyle(element).paddingTop));
     expect(guideTop).toBeLessThan(viewport.guideTopLimit);
+    expect(paddingTop).toBeLessThanOrEqual(viewport.paddingLimit);
   }
 });
 

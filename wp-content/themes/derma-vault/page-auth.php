@@ -5,9 +5,9 @@ $user = wp_get_current_user();
 $status = is_user_logged_in() ? (string) get_user_meta($user->ID, 'derma_membership_status', true) : '';
 get_header();
 ?>
-<main id="main" class="shell <?php echo in_array($route, ['login', 'register'], true) ? 'auth-layout' : 'account-layout'; ?>">
+<main id="main" class="shell <?php echo in_array($route, ['login', 'register'], true) ? 'auth-layout auth-route-' . esc_attr($route) : 'account-layout'; ?>">
 <?php if (in_array($route, ['login', 'register'], true)) : ?>
-  <aside class="auth-aside"><h2>배움은 이어지고,<br>지식은 쌓입니다.</h2><p>지난 강의부터 제품 자료까지.<br>의료진의 일상에 필요한 배움을 담았습니다.</p><div class="auth-signature"><span>derma vault</span><p>다시 꺼내보는 배움의 공간.</p></div></aside>
+  <aside class="auth-aside"><img class="auth-hero-photo" src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/login-learning-hero.png'); ?>" width="1122" height="1402" alt="" aria-hidden="true" decoding="async"><div class="auth-aside-copy"><h2>배움은 이어지고,<br>지식은 쌓입니다.</h2><p>지난 강의부터 제품 자료까지.<br>의료진의 일상에 필요한 배움을 담았습니다.</p></div><div class="auth-signature"><span>derma vault</span><p>다시 꺼내보는 배움의 공간.</p></div></aside>
   <section class="auth-form-section">
   <?php if ($route === 'login') : ?>
     <h1>다시 만나 반갑습니다.</h1><p class="form-intro">가입한 이메일로 로그인해 주세요.</p>

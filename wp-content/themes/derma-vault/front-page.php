@@ -1,18 +1,13 @@
 <?php defined('ABSPATH') || exit; get_header(); $approved = dv_theme_approved(); ?>
 <main id="main">
   <section class="home-intro shell">
-    <svg class="intro-artwork" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
-      <circle class="intro-orbit intro-orbit-outer" cx="320" cy="320" r="286" />
-      <circle class="intro-orbit intro-orbit-inner" cx="320" cy="320" r="228" />
-      <path class="intro-monogram" d="M205 188v264h56c96 0 146-51 146-132s-50-132-146-132h-56Z" />
-      <path class="intro-monogram" d="m355 218 65 224 66-224" />
-    </svg>
     <div class="intro-copy">
       <h1><?php if ($approved) : ?>배움이 쌓이는 곳,<br><em>당신의 아카이브.</em><?php else : ?>더 깊이 배우고,<br><em>다시 꺼내보다.</em><?php endif; ?></h1>
       <p class="intro-description"><?php if ($approved) : ?><?php echo esc_html(wp_get_current_user()->display_name); ?>님, 반갑습니다.<br>필요한 강의와 자료를 차분히 살펴보세요.<?php else : ?>의료진을 위한 강의와 제품 자료,<br>필요한 순간에 만나는 Derma Vault.<?php endif; ?></p>
       <a class="button button-teal" href="<?php echo esc_url(home_url($approved ? '/videos/' : '/login/')); ?>"><?php echo $approved ? '영상 둘러보기' : '로그인하고 둘러보기'; ?><?php dv_theme_icon(); ?></a>
       <?php if (!$approved) : ?><p class="intro-note"><?php dv_theme_icon('lock'); ?>거래처 의료진을 위한 승인 회원 전용 공간입니다.</p><?php endif; ?>
     </div>
+    <figure class="home-hero-media" aria-hidden="true"><img class="home-hero-photo" src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/home-seminar-hero.png'); ?>" width="1536" height="1024" alt="" decoding="async" fetchpriority="high"></figure>
     <div class="archive-directory" aria-label="아카이브 구성">
       <div class="directory-heading"><span>배움의 서가</span><span class="directory-wordmark" lang="en">The learning collection</span></div>
       <?php $descriptions = ['dv_video' => '지난 웨비나를 다시 만나는 시간', 'dv_material' => '제품별로 정리된 참고 자료', 'dv_seminar' => '다가오는 만남과 배움의 일정', 'dv_notice' => '놓치지 말아야 할 새로운 소식']; $directory_icons = ['dv_video' => 'video', 'dv_material' => 'file', 'dv_seminar' => 'calendar', 'dv_notice' => 'bell']; foreach (dv_theme_types() as $type => $info) : ?>
