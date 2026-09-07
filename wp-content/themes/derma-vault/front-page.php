@@ -15,8 +15,8 @@
     </div>
     <div class="archive-directory" aria-label="아카이브 구성">
       <div class="directory-heading"><span>배움의 서가</span><span class="directory-wordmark" lang="en">The learning collection</span></div>
-      <?php $descriptions = ['dv_video' => '지난 웨비나를 다시 만나는 시간', 'dv_material' => '제품별로 정리된 참고 자료', 'dv_seminar' => '다가오는 만남과 배움의 일정', 'dv_notice' => '놓치지 말아야 할 새로운 소식']; foreach (dv_theme_types() as $type => $info) : ?>
-      <a class="directory-row" href="<?php echo esc_url(home_url('/' . $info[0] . '/')); ?>"><div><span class="directory-title"><?php echo esc_html($info[1]); ?></span><span class="directory-description"><?php echo esc_html($descriptions[$type]); ?></span></div><?php dv_theme_icon(); ?></a>
+      <?php $descriptions = ['dv_video' => '지난 웨비나를 다시 만나는 시간', 'dv_material' => '제품별로 정리된 참고 자료', 'dv_seminar' => '다가오는 만남과 배움의 일정', 'dv_notice' => '놓치지 말아야 할 새로운 소식']; $directory_icons = ['dv_video' => 'video', 'dv_material' => 'file', 'dv_seminar' => 'calendar', 'dv_notice' => 'bell']; foreach (dv_theme_types() as $type => $info) : ?>
+      <a class="directory-row" href="<?php echo esc_url(home_url('/' . $info[0] . '/')); ?>"><?php dv_theme_icon($directory_icons[$type], 'directory-context-icon'); ?><div class="directory-row-copy"><span class="directory-title"><?php echo esc_html($info[1]); ?></span><span class="directory-description"><?php echo esc_html($descriptions[$type]); ?></span></div><?php dv_theme_icon(); ?></a>
       <?php endforeach; ?>
       <p class="directory-caption">다시 보고, 찾아 읽고, 함께 나누는 지식.</p>
     </div>
@@ -32,7 +32,7 @@
       <?php endforeach; ?>
     </div>
   <?php else : ?>
-    <section class="public-guide shell"><div class="guide-lead"><h2>흩어져 있던 배움을,<br>하나의 흐름으로.</h2><p>강의를 다시 살펴보고, 필요한 자료를 찾고,<br>다음 세미나까지 이어가세요.</p></div><div class="guide-copy"><p>Derma Vault는 거래처 의료진을 위한 교육 아카이브입니다. 회원가입 후 담당자의 승인이 완료되면 영상과 자료, 공지와 세미나 일정을 확인할 수 있습니다.</p><a class="text-link" href="<?php echo esc_url(home_url('/register/')); ?>">회원가입 신청하기 <?php dv_theme_icon(); ?></a><div class="membership-steps" aria-label="이용 절차"><span>회원가입</span><?php dv_theme_icon(); ?><span>담당자 승인</span><?php dv_theme_icon(); ?><span>아카이브 이용</span></div></div></section>
+    <section class="public-guide shell"><div class="guide-lead"><h2>흩어져 있던 배움을,<br>하나의 흐름으로.</h2><p>강의를 다시 살펴보고, 필요한 자료를 찾고,<br>다음 세미나까지 이어가세요.</p></div><div class="guide-copy"><p>Derma Vault는 거래처 의료진을 위한 교육 아카이브입니다. 회원가입 후 담당자의 승인이 완료되면 영상과 자료, 공지와 세미나 일정을 확인할 수 있습니다.</p><a class="text-link" href="<?php echo esc_url(home_url('/register/')); ?>">회원가입 신청하기 <?php dv_theme_icon(); ?></a><div class="membership-steps" aria-label="이용 절차"><span class="membership-step"><?php dv_theme_icon('user-add'); ?><span>회원가입</span></span><?php dv_theme_icon('arrow', 'step-arrow'); ?><span class="membership-step"><?php dv_theme_icon('shield-check'); ?><span>담당자 승인</span></span><?php dv_theme_icon('arrow', 'step-arrow'); ?><span class="membership-step"><?php dv_theme_icon('archive'); ?><span>아카이브 이용</span></span></div></div></section>
   <?php endif; ?>
 </main>
 <?php get_footer(); ?>

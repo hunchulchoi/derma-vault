@@ -12,6 +12,8 @@ Layout: 1248px maximum content width with fluid gutters; 88px desktop masthead; 
 
 Interaction: keyboard-visible teal focus outlines, branded selection and caret, explicit error/empty/loading states. Native selects and server-submitted search preserve URLs and pagination. One authored motion is the directory row's arrow sliding toward its destination; reduced-motion preference disables transitions. No content is hidden behind entrance animation.
 
+Iconography: use the existing Solar Bold Duotone set by 480 Design for interface and content-category icons. Selected SVG paths are embedded locally, inherit the surrounding teal or charcoal color, and stay decorative to assistive technology. Context icons may lead archive categories and process steps; primary navigation remains text-led. Attribution and the CC BY 4.0 license are stored in `assets/icons/SOLAR-LICENSE.md`.
+
 Authorization: protected archives and single pages require the plugin's approved membership policy before rendering. Logged-out visitors go to sign-in; pending/rejected members go to status. Publication dates are checked in queries and single routes. Registration sends a nonce-protected multipart form to the plugin; credentials are never embedded in page code. Materials receive signed URLs only after authenticated REST access.
 
 Source boundaries: `assets/css/tokens.css` owns shared tokens; `assets/css/app.css` owns composition and states; `parts/content-card.php` owns reusable archive items; `parts/material-viewer.php` is the protected file-viewer integration boundary. UI content comes from WordPress and escapes output. Default WordPress themes remain untouched.

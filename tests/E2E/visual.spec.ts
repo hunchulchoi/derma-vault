@@ -38,6 +38,18 @@ test('public home brings membership guidance into a compact reading flow', async
   }
 });
 
+test('home uses contextual icons without changing navigation names', async ({ page }) => {
+  await page.goto(base);
+  const directoryRows = page.locator('.directory-row');
+  await expect(directoryRows).toHaveCount(4);
+  await expect(directoryRows.locator('.directory-context-icon')).toHaveCount(4);
+  await expect(directoryRows.nth(0)).toHaveAccessibleName(/영상 아카이브/);
+  await expect(directoryRows.nth(1)).toHaveAccessibleName(/자료 라이브러리/);
+  await expect(directoryRows.nth(2)).toHaveAccessibleName(/세미나 일정/);
+  await expect(directoryRows.nth(3)).toHaveAccessibleName(/공지사항/);
+  await expect(page.locator('.membership-step > .icon')).toHaveCount(3);
+});
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`public interface at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
