@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title description">
+  <title id="title">의료진 전용 교육 자료실 이용 흐름</title>
+  <desc id="description">사이트 방문부터 의료진 확인, 회원 승인, 전용 콘텐츠 이용까지의 흐름과 운영 담당자의 역할을 보여주는 그림</desc>
+  <defs>
+    <style>
+      @font-face {
+        font-family: "Pretendard";
+        src: url("../../wp-content/themes/derma-vault/assets/fonts/PretendardVariable.woff2") format("woff2");
+        font-weight: 100 900;
+      }
+      text { font-family: "Pretendard", "Noto Sans KR", Arial, sans-serif; }
+      .ink { fill: #242B29; }
+      .muted { fill: #606761; }
+      .teal { fill: #175C50; }
+      .small { font-size: 18px; }
+      .body { font-size: 21px; }
+      .label { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
+    </style>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M2 2l8 4-8 4" fill="none" stroke="#8FA79E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="900" fill="#F7F6F2"/>
+
+  <!-- Brand -->
+  <g transform="translate(112 74)">
+    <circle cx="24" cy="24" r="24" fill="#175C50"/>
+    <circle cx="24" cy="24" r="19" fill="none" stroke="#F7F6F2" stroke-width="1.2" opacity=".42"/>
+    <path d="M14.5 13.5v21h4.4c7.6 0 11.6-4.1 11.6-10.5s-4-10.5-11.6-10.5h-4.4Z" fill="none" stroke="#F7F6F2" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m26.5 16 5.2 17.5L37 16" fill="none" stroke="#F7F6F2" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="34" class="ink" font-size="30" font-weight="650" letter-spacing="-1.1">derma</text>
+    <text x="155" y="34" class="ink" font-size="30" font-weight="350" letter-spacing="-1.1">vault</text>
+  </g>
+  <text x="1488" y="103" text-anchor="end" class="muted small" font-weight="600">전체 이용 흐름</text>
+  <line x1="112" y1="145" x2="1488" y2="145" stroke="#D7DBD4"/>
+
+  <!-- Title -->
+  <text id="heading" x="112" y="218" class="ink" font-size="48" font-weight="760" letter-spacing="-1.8">의료진 전용 교육 자료실</text>
+  <text x="112" y="260" class="muted body" letter-spacing="-.25">흩어진 영상과 자료를, 확인된 의료진이 한곳에서 이용하는 과정입니다.</text>
+
+  <!-- Main journey rail -->
+  <path d="M162 385H1052" fill="none" stroke="#B9D2C8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Step 1 -->
+  <g transform="translate(162 385)">
+    <circle r="34" fill="#FFFFFF" stroke="#B9D2C8" stroke-width="2"/>
+    <text y="8" text-anchor="middle" class="teal" font-size="22" font-weight="760">1</text>
+    <text x="0" y="82" text-anchor="middle" class="label ink">사이트 방문</text>
+    <text x="0" y="116" text-anchor="middle" class="muted small">사이트 소개와 제공 내용 확인</text>
+  </g>
+
+  <!-- Step 2 -->
+  <g transform="translate(410 385)">
+    <circle r="34" fill="#FFFFFF" stroke="#B9D2C8" stroke-width="2"/>
+    <text y="8" text-anchor="middle" class="teal" font-size="22" font-weight="760">2</text>
+    <text x="0" y="82" text-anchor="middle" class="label ink">의료진 회원가입</text>
+    <text x="0" y="116" text-anchor="middle" class="muted small">병원 정보와 확인 자료 제출</text>
+  </g>
+
+  <!-- Step 3 -->
+  <g transform="translate(658 385)">
+    <circle r="34" fill="#FFFFFF" stroke="#B9D2C8" stroke-width="2"/>
+    <text y="8" text-anchor="middle" class="teal" font-size="22" font-weight="760">3</text>
+    <text x="0" y="82" text-anchor="middle" class="label ink">담당자 확인</text>
+    <text x="0" y="116" text-anchor="middle" class="muted small">거래처 의료진 여부 검토</text>
+  </g>
+
+  <!-- Step 4 -->
+  <g transform="translate(906 385)">
+    <circle r="34" fill="#175C50"/>
+    <path d="m-13 0 8.5 8.5L13-9" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="0" y="82" text-anchor="middle" class="label ink">회원 승인</text>
+    <text x="0" y="116" text-anchor="middle" class="muted small">전용 공간 이용 권한 부여</text>
+  </g>
+
+  <!-- Member archive -->
+  <g transform="translate(1080 302)">
+    <rect width="408" height="318" rx="16" fill="#FFFFFF" stroke="#B9D2C8" stroke-width="1.5"/>
+    <rect x="1" y="1" width="406" height="76" rx="15" fill="#E6EEEA"/>
+    <path d="M1 62h406v15H1z" fill="#E6EEEA"/>
+    <circle cx="37" cy="39" r="18" fill="#175C50"/>
+    <path d="m29 39 5.5 5.5L45 33" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="70" y="47" class="ink" font-size="26" font-weight="760" letter-spacing="-.7">승인 회원 전용 공간</text>
+
+    <g transform="translate(28 105)">
+      <text y="24" class="teal body" font-weight="760">다시보기</text>
+      <text x="126" y="24" class="muted small">세미나·강의 영상 시청</text>
+      <line x1="0" y1="47" x2="352" y2="47" stroke="#E2E5E0"/>
+
+      <text y="82" class="teal body" font-weight="760">제품 자료</text>
+      <text x="126" y="82" class="muted small">리플렛과 사진 자료 열람</text>
+      <line x1="0" y1="105" x2="352" y2="105" stroke="#E2E5E0"/>
+
+      <text y="140" class="teal body" font-weight="760">세미나</text>
+      <text x="126" y="140" class="muted small">일정 확인 · 신청 페이지 연결</text>
+      <line x1="0" y1="163" x2="352" y2="163" stroke="#E2E5E0"/>
+
+      <text y="198" class="teal body" font-weight="760">새 공지</text>
+      <text x="126" y="198" class="muted small">새로운 소식 빠르게 확인</text>
+    </g>
+  </g>
+
+  <!-- Operations lane -->
+  <g transform="translate(112 674)">
+    <rect width="1376" height="132" rx="16" fill="#E6EEEA"/>
+    <text x="32" y="42" class="teal small" font-weight="720">운영 담당자</text>
+    <text x="32" y="82" class="ink" font-size="25" font-weight="720">확인하고, 채우고, 안내합니다</text>
+
+    <line x1="357" y1="24" x2="357" y2="108" stroke="#C8D8D1"/>
+    <circle cx="415" cy="66" r="24" fill="#FFFFFF"/>
+    <text x="415" y="73" text-anchor="middle" class="teal" font-size="20" font-weight="760">1</text>
+    <text x="457" y="58" class="ink body" font-weight="720">회원 확인</text>
+    <text x="457" y="86" class="muted small">가입 정보를 살펴보고 승인</text>
+
+    <path d="M722 66h78" fill="none" stroke="#8FA79E" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+    <circle cx="855" cy="66" r="24" fill="#FFFFFF"/>
+    <text x="855" y="73" text-anchor="middle" class="teal" font-size="20" font-weight="760">2</text>
+    <text x="897" y="58" class="ink body" font-weight="720">자료 등록</text>
+    <text x="897" y="86" class="muted small">영상·자료·일정·공지 추가</text>
+
+    <path d="M1198 66h78" fill="none" stroke="#8FA79E" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <text x="1308" y="58" class="teal body" font-weight="760">의료진에게</text>
+    <text x="1308" y="86" class="teal body" font-weight="760">한곳에서 제공</text>
+  </g>
+
+  <text x="112" y="858" class="muted" font-size="16">분산되어 있던 교육 자료를 승인 회원 중심의 하나의 흐름으로 통합</text>
+  <text x="1488" y="858" text-anchor="end" class="muted" font-size="16">DERMA VAULT · PORTFOLIO</text>
+</svg>
