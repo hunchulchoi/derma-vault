@@ -6,6 +6,7 @@ namespace DermaVault;
 
 use DateTimeImmutable;
 use DermaVault\Database\Migrations;
+use DermaVault\Admin\AdminDashboardPage;
 use DermaVault\Audit\AuditLogger;
 use DermaVault\Membership\AccessPolicy;
 use DermaVault\Membership\AdminMemberPage;
@@ -16,6 +17,7 @@ use DermaVault\Content\ContentTypes;
 use DermaVault\Content\MaterialUpload;
 use DermaVault\Content\PublicationPolicy;
 use DermaVault\Search\RelevanssiIntegration;
+use DermaVault\Search\SearchSuggest;
 use DermaVault\Storage\EvidenceRetention;
 use DermaVault\Storage\ProtectedDownloadController;
 use DermaVault\Storage\S3ObjectStorage;
@@ -28,6 +30,8 @@ final class Plugin
     {
         (new Migrations())->upgradeIfNeeded();
         (new \DermaVault\Security\SecurityFeatures())->register();
+        (new AdminDashboardPage())->register();
+        (new AdminMemberPage(new RegistrationService()))->register();
         (new \DermaVault\Audit\AdminAuditPage())->register();
         add_action('rest_api_init', [self::class, 'registerRoutes']);
         add_filter('oembed_response_data', static function (array $data, object $post): array|false {
@@ -40,7 +44,6 @@ final class Plugin
             (new ContentTypes())->register();
         });
         (new AdminFields())->register();
-        (new AdminMemberPage(new RegistrationService()))->register();
         add_action('admin_post_dv_register', static function (): never {
             (new RegistrationSubmissionHandler(
                 new RegistrationService(),
@@ -90,6 +93,28 @@ final class Plugin
                     get_current_user_id(),
                 );
             },
+        ]);
+
+        register_rest_route('derma-vault/v1', '/search/suggest', [
+            'methods' => 'GET',
+            'permission_callback' => static fn (): bool => is_user_logged_in(),
+            'args' => [
+                'q' => [
+                    'type' => 'string',
+                    'required' => true,
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'type' => [
+                    'type' => 'string',
+                    'required' => false,
+                    'default' => '',
+                    'sanitize_callback' => 'sanitize_key',
+                ],
+            ],
+            'callback' => static fn (object $request): \WP_REST_Response => (new SearchSuggest(
+                self::accessPolicy(),
+                new PublicationPolicy(),
+            ))->handle($request),
         ]);
     }
 
@@ -144,6 +169,10 @@ final class Plugin
                     'name' => $user === false ? '' : (string) $user->display_name,
                     'hospital' => (string) get_user_meta($userId, 'derma_hospital', true),
                 ];
+            },
+            static function (int $materialId, int $userId): void {
+                $views = absint((string) get_post_meta($materialId, 'derma_view_count', true));
+                update_post_meta($materialId, 'derma_view_count', (string) ($views + 1));
             },
         );
     }

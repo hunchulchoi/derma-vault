@@ -1,2 +1,2 @@
 @font-face{font-family:Pretendard;src:url('../fonts/PretendardVariable.woff2') format('woff2');font-weight:45 920;font-style:normal;font-display:swap}
-:root{--paper:#f7f6f2;--surface:#fff;--ink:#242b29;--muted:#606761;--teal:#175c50;--teal-hover:#10473d;--teal-soft:#e6eeea;--line:#d7dbd4;--danger:#a4312a;--font:Pretendard,'Noto Sans KR',sans-serif;--shell:1248px;--radius:12px;--ease:cubic-bezier(.16,1,.3,1)}
+:root{--paper:#f7f6f2;--surface:#fff;--ink:#242b29;--muted:#606761;--teal:#175c50;--teal-hover:#10473d;--teal-soft:#e6eeea;--action-soft:#dceae4;--action-soft-ink:#174f45;--action-soft-border:#b9d2c8;--line:#d7dbd4;--danger:#a4312a;--font:Pretendard,'Noto Sans KR',sans-serif;--shell:1248px;--radius:8px;--ease:cubic-bezier(.16,1,.3,1)}

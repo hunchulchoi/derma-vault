@@ -31,6 +31,53 @@ final class SecurityFeatures
         add_filter('authenticate', [$this, 'rejectBlockedAuthentication'], self::AUTHENTICATION_FILTER_PRIORITY, 3);
         add_action('wp_login_failed', [$this, 'recordFailedLogin']);
         add_action('wp_login', [$this, 'clearFailuresAfterLogin'], 10, 2);
+        add_action('admin_init', [$this, 'blockNonStaffAdminAccess']);
+        add_filter('login_redirect', [$this, 'redirectNonStaffAfterLogin'], 10, 3);
+    }
+
+    /** Keep /wp-admin for editors/admins only. Members use the front site. */
+    public function blockNonStaffAdminAccess(): void
+    {
+        if (wp_doing_ajax()) {
+            return;
+        }
+
+        $page = (string) ($GLOBALS['pagenow'] ?? '');
+        // Registration and other intentional front-door POSTs use admin-post.php.
+        if ($page === 'admin-post.php') {
+            return;
+        }
+
+        if (! is_user_logged_in() || current_user_can('edit_posts')) {
+            return;
+        }
+
+        wp_safe_redirect($this->frontDestinationFor(get_current_user_id()));
+        exit;
+    }
+
+    /**
+     * @param string $redirect
+     * @param string $requested
+     * @param \WP_User|\WP_Error $user
+     */
+    public function redirectNonStaffAfterLogin(string $redirect, string $requested, mixed $user): string
+    {
+        if (! $user instanceof \WP_User || user_can($user, 'edit_posts')) {
+            return $redirect;
+        }
+
+        return $this->frontDestinationFor((int) $user->ID);
+    }
+
+    private function frontDestinationFor(int $userId): string
+    {
+        $status = (string) get_user_meta($userId, 'derma_membership_status', true);
+        if ($status === 'approved') {
+            return home_url('/');
+        }
+
+        return home_url('/pending/');
     }
 
     public function rejectBlockedAuthentication(mixed $user, string $username, string $password): mixed

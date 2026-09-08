@@ -23,6 +23,7 @@ final class RelevanssiIntegration
         add_filter('relevanssi_hits_filter', [$this, 'filterHits']);
         add_filter('relevanssi_where', [$this, 'limitToPublishedContent']);
         add_filter('the_posts', [$this, 'filterNativeResults'], 10, 2);
+        add_filter('pre_option_relevanssi_highlight', static fn (): string => 'mark');
     }
 
     public function addProtectedMetadata(string $content, object $post): string

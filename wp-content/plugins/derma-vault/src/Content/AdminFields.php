@@ -276,6 +276,7 @@ final class AdminFields
 
         $this->store($postId, 'derma_object_key', $uploaded['object_key']);
         $this->store($postId, 'derma_mime_type', $uploaded['mime_type']);
+        $this->store($postId, 'derma_file_size_bytes', (string) $uploaded['size_bytes']);
     }
 
     private function authorize(int $postId, string $nonce): void

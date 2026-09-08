@@ -15,6 +15,7 @@ final class ProtectedDownloadController
     /**
      * @param Closure(int): ?array{object_key: string, is_published: bool, can_view?: bool} $materialForId
      * @param null|Closure(int, int, string): void $auditView
+     * @param null|Closure(int, int): void $recordView
      */
     public function __construct(
         private readonly ObjectStorage $storage,
@@ -22,6 +23,7 @@ final class ProtectedDownloadController
         private readonly Closure $materialForId,
         private readonly ?Closure $auditView = null,
         private readonly ?Closure $identityForUser = null,
+        private readonly ?Closure $recordView = null,
     ) {
     }
 
@@ -68,6 +70,14 @@ final class ProtectedDownloadController
             $url = $this->storage->temporaryUrl($material['object_key'], self::URL_TTL_SECONDS);
         } catch (Throwable) {
             return $this->response(['code' => 'material_unavailable'], 503);
+        }
+
+        try {
+            if ($this->recordView !== null) {
+                ($this->recordView)($materialId, $userId);
+            }
+        } catch (Throwable) {
+            // Usage metrics must never prevent an approved member from opening a protected file.
         }
 
         $identity = $this->identityForUser !== null ? ($this->identityForUser)($userId) : [];

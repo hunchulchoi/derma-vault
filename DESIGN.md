@@ -2,7 +2,7 @@
 
 Approved visual direction: Korean editorial archive, warm ivory, charcoal and restrained teal. This implements the already approved direction without another concept round.
 
-The home page introduces the archive with a large Korean editorial headline, observational seminar photography and a typographic directory. Approved members see published videos, materials and schedules; public visitors see only generic descriptions of these collections. No real clinical content or efficacy claims were supplied. Any provisioned demonstration entries must explicitly include `예시` in their titles.
+The public home page introduces the archive with a large Korean editorial headline, observational seminar photography and a typographic directory. The approved-member home is a compact recent-content desk: a short greeting, registered-seminar countdown, latest videos, materials, upcoming seminars and notices. Registered seminars are sourced from the member's `derma_registered_seminar_ids` profile metadata, which an external registration integration or an administrator sync can update; external registration itself remains outside this site. Public visitors see only generic collection descriptions. No real clinical content or efficacy claims were supplied. Any provisioned demonstration entries must explicitly include `예시` in their titles.
 
 Color tokens: paper `#F7F6F2`, white surface `#FFFFFF`, ink `#242B29`, secondary ink `#606761`, teal `#175C50`, pale teal `#E6EEEA`, divider `#D7DBD4`, danger `#A4312A`. Text uses readable contrast; teal denotes actions, selected state and membership status. No gradients, decorative glass or invented clinical outcome imagery.
 

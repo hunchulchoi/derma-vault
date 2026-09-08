@@ -19,14 +19,13 @@ final class AdminAuditPage
     public function register(): void
     {
         add_action('admin_menu', function (): void {
-            add_menu_page(
-                'Derma Vault Audit Log',
-                'Derma Vault Audit',
+            add_submenu_page(
+                \DermaVault\Admin\AdminDashboardPage::MENU_SLUG,
+                '감사 로그',
+                '감사 로그',
                 'manage_options',
                 'derma-vault-audit',
                 [$this, 'render'],
-                'dashicons-shield-alt',
-                58,
             );
         });
     }
@@ -42,7 +41,7 @@ final class AdminAuditPage
         $rows = $this->fetchRows(($page - 1) * $this->perPage);
         $pageCount = max(1, (int) ceil($total / $this->perPage));
 
-        echo '<div class="wrap"><h1>Derma Vault Audit Log</h1>';
+        echo '<div class="wrap"><h1>감사 로그</h1>';
         echo '<p>Context is deliberately masked. This screen never displays '
             . 'rejection reasons, signed URLs, identifiers, or raw IP addresses.</p>';
         echo $this->renderRows($rows);

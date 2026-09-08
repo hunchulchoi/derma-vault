@@ -31,7 +31,7 @@ final class AdminMaterialUpload
 
     /**
      * @param array<string, mixed> $file
-     * @return null|array{object_key: string, mime_type: string}
+     * @return null|array{object_key: string, mime_type: string, size_bytes: int}
      */
     public function upload(array $file): ?array
     {
@@ -59,7 +59,7 @@ final class AdminMaterialUpload
             }
         }
 
-        return ['object_key' => $objectKey, 'mime_type' => $mimeType];
+        return ['object_key' => $objectKey, 'mime_type' => $mimeType, 'size_bytes' => (int) $file['size']];
     }
 
     /** @param array<string, mixed> $file */

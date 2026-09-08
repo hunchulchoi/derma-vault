@@ -59,6 +59,39 @@ $check($invoke($page, 0, $nonce) === null, 'anonymous evidence denied');
 $check($invoke($page, $pending->ID, $nonce) === null, 'pending evidence denied');
 $check($invoke($page, $admin->ID, 'bad-nonce') === null, 'invalid evidence nonce denied');
 
+$features = new \DermaVault\Security\SecurityFeatures();
+$approved = get_user_by('login', 'dv-e2e-approved');
+if (!$approved) { throw new RuntimeException('Approved E2E user required.'); }
+$check(
+    $features->redirectNonStaffAfterLogin('https://example.test/wp-admin/', '', $approved) === home_url('/'),
+    'approved members are redirected away from wp-admin after login',
+);
+$check(
+    $features->redirectNonStaffAfterLogin('https://example.test/wp-admin/', '', $pending) === home_url('/pending/'),
+    'pending members are redirected to pending after login',
+);
+$check(
+    $features->redirectNonStaffAfterLogin('https://example.test/wp-admin/', '', $admin) === 'https://example.test/wp-admin/',
+    'staff keep wp-admin login redirect',
+);
+$GLOBALS['pagenow'] = 'index.php';
+wp_set_current_user($approved->ID);
+$destination = null;
+try {
+    $features->blockNonStaffAdminAccess();
+    $check(false, 'approved members must not remain in wp-admin');
+} catch (RuntimeException) {
+    $check($destination === home_url('/'), 'approved members are bounced from wp-admin to the front site');
+}
+$destination = null;
+wp_set_current_user($admin->ID);
+try {
+    $features->blockNonStaffAdminAccess();
+    $check(true, 'staff may use wp-admin');
+} catch (RuntimeException) {
+    $check(false, 'staff must not be bounced from wp-admin');
+}
+
 foreach (['https://attacker.invalid/file', 'http://evidence.example.invalid:9443/file', 'https://evidence.example.invalid/file', 'https://user@evidence.example.invalid:9443/file'] as $badUrl) {
     $storage = new class($badUrl) implements \DermaVault\Storage\ObjectStorage {
         public function __construct(private string $url) {}

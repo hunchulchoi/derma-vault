@@ -28,8 +28,9 @@ test('approved member searches and opens a webinar', async ({ page }) => {
   await expect(page).toHaveURL(base + '/');
   await expect(page.locator('input[name="redirect_to"]')).toHaveCount(0);
   await page.goto(base + '/videos/');
-  await page.getByRole('searchbox', { name: '영상 검색' }).fill(process.env.DV_TEST_SEARCH || '예시');
-  await page.getByRole('button', { name: '검색', exact: true }).click();
+  const archiveSearch = page.locator('#main').getByRole('search');
+  await archiveSearch.getByRole('searchbox', { name: '영상 검색' }).fill(process.env.DV_TEST_SEARCH || '예시');
+  await archiveSearch.getByRole('button', { name: '검색', exact: true }).click();
   await expect(page.locator('main')).toContainText('검색 결과');
   const first = page.locator('.content-card h2 a').first();
   await expect(first).toBeVisible();
@@ -45,6 +46,25 @@ test('approved member searches and opens a webinar', async ({ page }) => {
       await page.screenshot({ path: `test-results/member-${width}-${route.replaceAll('/', '') || 'home'}.png`, fullPage: true, animations: 'disabled' });
     }
   }
+});
+
+test('approved member home prioritizes recently published content', async ({ page }) => {
+  test.skip(!process.env.DV_MEMBER_EMAIL || !process.env.DV_MEMBER_PASSWORD, 'Requires an explicitly provisioned approved test member.');
+  await page.goto(base + '/login/');
+  await page.getByLabel('이메일', { exact: true }).fill(process.env.DV_MEMBER_EMAIL!);
+  await page.getByLabel('비밀번호', { exact: true }).fill(process.env.DV_MEMBER_PASSWORD!);
+  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await expect(page).toHaveURL(base + '/');
+  await expect(page.locator('.home-intro')).toHaveCount(0);
+  await expect(page.locator('.member-home')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '내가 신청한 세미나' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '최근 공개된 영상' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '최신 자료' })).toBeVisible();
+  await expect(page.locator('.member-material-list')).toBeVisible();
+  await expect(page.locator('.member-material-row').first()).toBeVisible();
+  await expect(page.locator('.member-material-row a').first()).toHaveAttribute('href', /open=1/);
+  await expect(page.getByRole('heading', { name: '다가오는 세미나' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '새 공지' })).toBeVisible();
 });
 
 test('pending members cannot open protected content', async ({ page }) => {

@@ -36,14 +36,13 @@ final class AdminMemberPage
 
     public function registerMenu(): void
     {
-        add_menu_page(
-            'Derma Vault Members',
-            'Derma Vault Members',
+        add_submenu_page(
+            \DermaVault\Admin\AdminDashboardPage::MENU_SLUG,
+            '회원 승인',
+            '회원 승인',
             'manage_options',
             self::MENU_SLUG,
             [$this, 'renderPage'],
-            'dashicons-groups',
-            58,
         );
     }
 
@@ -52,7 +51,7 @@ final class AdminMemberPage
         $this->authorize('valid-render-nonce', false);
         $memberId = isset($_GET['member']) ? absint((string) $_GET['member']) : 0;
 
-        echo '<div class="wrap"><h1>Derma Vault members</h1>';
+        echo '<div class="wrap"><h1>회원 승인</h1>';
         if ($memberId > 0) {
             $this->renderDetail($memberId);
         } else {

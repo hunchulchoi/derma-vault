@@ -163,6 +163,28 @@ function add_menu_page(
     return $menuSlug;
 }
 
+function add_submenu_page(
+    string $parentSlug,
+    string $pageTitle,
+    string $menuTitle,
+    string $capability,
+    string $menuSlug,
+    ?callable $callback = null,
+    ?int $position = null,
+): string {
+    $GLOBALS['derma_vault_test_menus'][] = compact(
+        'parentSlug',
+        'pageTitle',
+        'menuTitle',
+        'capability',
+        'menuSlug',
+        'callback',
+        'position',
+    );
+
+    return $menuSlug;
+}
+
 function derma_vault_test_do_action(string $hook, mixed ...$arguments): void
 {
     foreach ($GLOBALS['derma_vault_test_actions'][$hook] ?? [] as $callback) {

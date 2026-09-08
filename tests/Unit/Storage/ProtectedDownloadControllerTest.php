@@ -80,6 +80,24 @@ namespace DermaVault\Tests\Unit\Storage {
             self::assertSame('https://storage.example.test/' . self::materialKey(), $response->get_data()['url']);
         }
 
+        public function testRecordsOneViewAfterASuccessfulSignedUrlIsIssued(): void
+        {
+            $views = [];
+            $controller = new ProtectedDownloadController(
+                $this->storage,
+                new AccessPolicy(static fn (int $userId): string => 'approved'),
+                static fn (int $materialId): array => ['object_key' => self::materialKey(), 'is_published' => true],
+                null,
+                null,
+                static function (int $materialId, int $userId) use (&$views): void {
+                    $views[] = [$materialId, $userId];
+                },
+            );
+
+            self::assertSame(200, $controller->view(15, 9)->get_status());
+            self::assertSame([[15, 9]], $views);
+        }
+
         public function testDoesNotSignUnavailableMaterial(): void
         {
             $controller = $this->controllerFor(true, ['object_key' => self::materialKey(), 'is_published' => false]);

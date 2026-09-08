@@ -46,6 +46,7 @@ final class AdminMaterialUploadTest extends TestCase
         self::assertTrue(S3ObjectStorage::isMaterialKey($key));
         self::assertSame($key, array_key_first($this->storage->objects));
         self::assertSame('application/pdf', get_post_meta(31, 'derma_mime_type', true));
+        self::assertSame((string) filesize($this->temporaryFile), get_post_meta(31, 'derma_file_size_bytes', true));
     }
 
     public function testInvalidEditorUploadKeepsTheExistingObjectKeyAndShowsAnError(): void
