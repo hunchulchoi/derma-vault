@@ -9,7 +9,7 @@ services:
       retries: 10
       start_period: 2s
     ports:
-      - "127.0.0.1:${WP_PORT:-18080}:80"
+      - "127.0.0.1:${WP_PORT:-18413}:80"
     networks:
       - default
       - traefik

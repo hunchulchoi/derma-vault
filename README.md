@@ -23,8 +23,8 @@ git clone ssh://git@forgejo.dgst.me:2222/choihunchul/derma-vault.git derma-vault
 cd derma-vault
 cp .env.example .env
 chmod 600 .env
-# Edit .env with non-production DB and S3 values. Set WP_URL=http://localhost:18080
-# and WP_PORT=18080. Set S3_BROWSER_ENDPOINT to the browser-reachable endpoint.
+# Edit .env with non-production DB and S3 values. Set WP_URL=http://localhost:18413
+# and WP_PORT=18413. Set S3_BROWSER_ENDPOINT to the browser-reachable endpoint.
 # Do not commit .env.
 docker network inspect mariadb_default >/dev/null
 docker network inspect traefik_default >/dev/null
@@ -47,7 +47,7 @@ confirming that the intended database is new and empty, install WordPress:
 
 ```sh
 docker compose run --rm wp-cli core install \
-    --url=http://localhost:18080 \
+    --url=http://localhost:18413 \
     --title='Derma Vault local' \
     --admin_user=local-derma-admin \
     --admin_email=operator@example.invalid \
@@ -58,7 +58,7 @@ docker compose run --rm wp-cli rewrite structure '/%postname%/'
 docker compose run --rm wp-cli rewrite flush
 ```
 
-The theme then serves `http://localhost:18080/`, `/register/`, `/login/`, and
+The theme then serves `http://localhost:18413/`, `/register/`, `/login/`, and
 the protected archives. Deployment-specific setup is in
 [docs/deployment.md](docs/deployment.md); operator workflows are in
 [docs/operations.md](docs/operations.md).

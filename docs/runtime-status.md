@@ -18,7 +18,7 @@
 
 Composer 의존성은 `/var/www/html/vendor`로 읽기 전용 마운트한다. WordPress와 WP-CLI는 동일한 코어 볼륨 및 환경을 사용한다. 인증 salt는 공식 이미지가 `wp-config.php`에 생성한 난수 값을 유지하므로 코어 볼륨은 DB와 함께 백업해야 한다.
 
-Traefik 네트워크는 `traefik_default`, 도메인은 `derma-demo.devfor.link`이다. 점검용 18080 포트는 127.0.0.1에만 바인딩한다. 공개 설치 마법사는 Apache에서 차단하며 최초 설치는 관리자 이메일 확정 후 WP-CLI로 수행한다.
+Traefik 네트워크는 `traefik_default`, 도메인은 `derma-demo.devfor.link`이다. 점검용 18413 포트는 127.0.0.1에만 바인딩한다. 공개 설치 마법사는 Apache에서 차단하며 최초 설치는 관리자 이메일 확정 후 WP-CLI로 수행한다.
 
 ## 확인된 상태
 
