@@ -1,6 +1,13 @@
 services:
   wordpress:
     image: wordpress:7.1-php8.3-apache
+    restart: "no"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f -s http://localhost/ || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 2s
     ports:
       - "127.0.0.1:${WP_PORT:-18080}:80"
     networks:
@@ -8,12 +15,16 @@ services:
       - traefik
       - mariadb
     labels:
+      - "sablier.enable=true"
+      - "sablier.group=derma-vault"
       - "traefik.enable=true"
+      - "traefik.docker.allownonrunning=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik_default}"
       - "traefik.http.routers.derma-vault.rule=Host(`${TRAEFIK_HOST:-derma-demo.devfor.link}`)"
       - "traefik.http.routers.derma-vault.entrypoints=${TRAEFIK_ENTRYPOINTS:-websecure}"
       - "traefik.http.routers.derma-vault.tls=true"
       - "traefik.http.routers.derma-vault.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.derma-vault.middlewares=sablier-derma-vault@file"
       - "traefik.http.services.derma-vault.loadbalancer.server.port=80"
     environment: &wordpress-environment
       WORDPRESS_DB_HOST: "${WP_DB_HOST:-mariadb}:${DB_PORT:-3306}"
