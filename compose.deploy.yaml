@@ -1,0 +1,82 @@
+# devfor.link 배포용 (Portainer Git 스택) — derma-demo.devfor.link
+# 로컬 실행은 compose.yaml + .env 사용. 이 파일은 바인드 마운트 없이
+# Dockerfile로 코드를 베이크하고, Portainer 스택 Env로 변수를 주입한다.
+#
+# Portainer Environment variables:
+#   WP_DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD — 공용 MariaDB
+#   WP_TABLE_PREFIX/WP_DEBUG/WP_URL/WP_TITLE      — WordPress 설정
+#   S3_*/AWS_*                                    — MinIO/S3 (엔드포인트는 공개 URL)
+#   VIMEO_ALLOWED_DOMAIN/DERMA_*                  — 플러그인 설정
+
+services:
+  wordpress:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: "no"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f -s http://localhost/ || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 2s
+    networks:
+      - default
+      - traefik
+      - mariadb
+    labels:
+      - "sablier.enable=true"
+      - "sablier.group=derma-vault"
+      - "traefik.enable=true"
+      - "traefik.docker.allownonrunning=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik_default}"
+      - "traefik.http.routers.derma-vault.rule=Host(`${TRAEFIK_HOST:-derma-demo.devfor.link}`)"
+      - "traefik.http.routers.derma-vault.entrypoints=${TRAEFIK_ENTRYPOINTS:-websecure}"
+      - "traefik.http.routers.derma-vault.tls=true"
+      - "traefik.http.routers.derma-vault.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.derma-vault.middlewares=crowdsec-bouncer@file,global-ratelimit@file,sablier-derma-vault@file"
+      - "traefik.http.services.derma-vault.loadbalancer.server.port=80"
+    environment:
+      WORDPRESS_DB_HOST: "${WP_DB_HOST:-mariadb}:${DB_PORT:-3306}"
+      WORDPRESS_DB_NAME: "${DB_NAME}"
+      WORDPRESS_DB_USER: "${DB_USER}"
+      WORDPRESS_DB_PASSWORD: "${DB_PASSWORD}"
+      WORDPRESS_DEBUG: "${WP_DEBUG:-0}"
+      WORDPRESS_TABLE_PREFIX: "${WP_TABLE_PREFIX:-dv_}"
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME', getenv('WP_URL'));
+        define('WP_SITEURL', getenv('WP_URL'));
+      WP_URL: "${WP_URL:-https://derma-demo.devfor.link}"
+      WP_TITLE: "${WP_TITLE:-Derma Vault}"
+      S3_ENDPOINT: "${S3_ENDPOINT:-https://s3.devfor.link}"
+      S3_PUBLIC_URL: "${S3_PUBLIC_URL:-https://s3.devfor.link}"
+      S3_BUCKET: "${S3_BUCKET}"
+      S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID}"
+      S3_SECRET_ACCESS_KEY: "${S3_SECRET_ACCESS_KEY}"
+      S3_REGION: "${S3_REGION}"
+      S3_FORCE_PATH_STYLE: "${S3_FORCE_PATH_STYLE}"
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY}"
+      AWS_REGION: "${AWS_REGION}"
+      AWS_ENDPOINT_URL_S3: "${AWS_ENDPOINT_URL_S3}"
+      AWS_ENDPOINT: "${AWS_ENDPOINT}"
+      AWS_S3_BUCKET: "${AWS_S3_BUCKET}"
+      AWS_S3_FORCE_PATH_STYLE: "${AWS_S3_FORCE_PATH_STYLE}"
+      VIMEO_ALLOWED_DOMAIN: "${VIMEO_ALLOWED_DOMAIN:-derma-demo.devfor.link}"
+      DERMA_EVIDENCE_RETENTION_DAYS: "${DERMA_EVIDENCE_RETENTION_DAYS:-30}"
+      DERMA_SIGNED_URL_TTL: "${DERMA_SIGNED_URL_TTL:-120}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - wordpress_core:/var/www/html
+
+volumes:
+  wordpress_core:
+
+networks:
+  mariadb:
+    external: true
+    name: "${MARIADB_NETWORK:-mariadb_default}"
+  traefik:
+    external: true
+    name: "${TRAEFIK_NETWORK:-traefik_default}"
