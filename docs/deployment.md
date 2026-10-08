@@ -75,3 +75,36 @@ TLS 검증은 인증서 검사를 끄지 않은 `curl`로 수행한다. DNS를 �
 - 개인정보 처리방침의 운영 주체, 담당 연락처, 확정 보유 기간과 법무 검토가 완료되지 않았다.
 - 관리자용 Two Factor 플러그인의 설치 명령은 runbook에 있으나, 각 관리자 계정의 2FA 등록·복구 절차는 완료 근거가 없다.
 - 백업은 정확한 인스턴스 테이블·객체·런타임 설정을 암호화하며 별도 오프라인 검증을 제공한다. 실제 복원 명령은 안전한 SQL 사전검증·격리 대상 검증 구현 전까지 항상 거부한다. 데이터 복원 및 앱 복구는 미완료이며 공개 HTTP 응답이나 백업 복호화 성공으로 대체할 수 없다.
+
+## devfor.link 배포 파이프라인 (2026-10-08 검증)
+
+```
+[브라우저] → Cloudflare edge → cloudflared 터널 (51dea0da-…, CNAME은
+`cloudflared tunnel route dns`로 생성) → Traefik :443
+→ sablier-derma-vault@file (유휴 stop / 요청 wakeup) → derma-vault-wordpress-1
+→ 공용 MariaDB `derma-vault`
+```
+
+- Cloudflared: `~/.cloudflared/config.yml` ingress에 `derma-demo.devfor.link →
+  https://localhost:443`(`noTLSVerify`). 변경 후 `docker restart cloudflared`.
+- `Dockerfile`: 커스텀 플러그인·테마·`vendor/`(composer --no-dev)와 고정 버전
+  서드파티 플러그인(relevanssi 4.28.2, two-factor 0.16.0)을 이미지에 베이크.
+  `docker/derma-init.sh`가 시작마다 `/opt/derma`를 docroot 볼륨에 동기화한다 —
+  uploads와 `wp-config.php`(salt)는 유지된다. gitignore된 파일은 Portainer
+  checkout에 없으므로 로컬 `compose.yaml` 바인드 마운트는 배포에 쓸 수 없다.
+- `compose.deploy.yaml`: build 전용(`image:` 이름 없음 — Portainer pull 실패 방지),
+  환경변수는 스택 Env로 주입. `S3_ENDPOINT`/`AWS_ENDPOINT*`는 서명 URL·리다이렉트
+  검증 때문에 공개 `https://s3.devfor.link`를 사용한다.
+- Portainer 스택: `derma-vault` (id 29, endpoint local/3),
+  Git ref `refs/heads/feat/derma-vault-mvp`, compose `compose.deploy.yaml`.
+- CD: `git tag vX.Y.Z && git push origin vX.Y.Z` → Forgejo repo webhook(id 27,
+  events=push, branch_filter=`refs/tags/*`) → Portainer 스택 webhook →
+  git pull + build + 재배포. `ForceUpdate`/`ForcePullImage`라 같은 커밋에
+  태그만 붙여도 리빌드된다. 태그는 트리거일 뿐 배포 대상은 추적 브랜치 HEAD.
+- 스택 webhook URL의 `<uuid>`는 인증 없는 트리거 — 외부 노출 금지.
+  `POST /api/stacks/{id}/git`은 body의 `env`를 통째로 교체하므로 API 변경 시
+  기존 `Env`를 GET해 그대로 포함할 것.
+- 수동 재배포: Portainer UI → Stacks → derma-vault → Pull and redeploy.
+- 검증: `docker logs portainer --since 10m | grep derma-vault`로 빌드/재생성
+  확인, `curl -I https://derma-demo.devfor.link/`는 sablier가 멈춘 상태면
+  wakeup 페이지를 먼저 반환한다.
