@@ -1,6 +1,6 @@
 services:
   wordpress:
-    image: wordpress:7.1-php8.3-apache
+    image: wordpress:7.1-php8.4-apache
     restart: "no"
     healthcheck:
       test: ["CMD-SHELL", "curl -f -s http://localhost/ || exit 1"]
@@ -66,7 +66,7 @@ services:
       - ./docker/php/derma-uploads.ini:/usr/local/etc/php/conf.d/derma-uploads.ini:ro
 
   wp-cli:
-    image: wordpress:cli-php8.3
+    image: wordpress:cli-php8.4
     user: "33:33"
     working_dir: /var/www/html
     networks:
@@ -105,7 +105,7 @@ services:
     entrypoint: wp
 
   e2e:
-    image: wordpress:7.1-php8.3-apache
+    image: wordpress:7.1-php8.4-apache
     profiles: [e2e]
     ports:
       - "127.0.0.1:18081:80"
